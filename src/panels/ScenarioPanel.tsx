@@ -230,9 +230,11 @@ export function ScenarioPanel({
         onDelete={onDeleteState}
       />
 
-      {/* Learning notes with full CRUD */}
+      {/* Learning notes with full CRUD — fills the remaining panel height;
+          collapsing other sections hands their space over to this list */}
       <CollapsibleSection
         title="Notes"
+        fill
         actions={
           <button
             type="button"
@@ -243,7 +245,7 @@ export function ScenarioPanel({
           </button>
         }
       >
-        <div className="sys-scroll max-h-72 overflow-y-auto pr-0.5">
+        <div className="sys-scroll min-h-[140px] flex-1 overflow-y-auto pr-0.5">
           <div className="space-y-1.5">
             {addingNote && (
               <NoteEditor

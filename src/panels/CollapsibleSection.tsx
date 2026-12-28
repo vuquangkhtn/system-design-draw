@@ -6,13 +6,15 @@ interface Props {
   defaultOpen?: boolean
   /** Small buttons rendered in the header (still clickable when collapsed). */
   actions?: ReactNode
+  /** Stretch to fill remaining panel height (for sections with internal scroll). */
+  fill?: boolean
   children: ReactNode
 }
 
-export function CollapsibleSection({ title, defaultOpen = true, actions, children }: Props) {
+export function CollapsibleSection({ title, defaultOpen = true, actions, fill = false, children }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <section>
+    <section className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>
       <div className="mb-2 flex items-center justify-between gap-1">
         <button
           type="button"
