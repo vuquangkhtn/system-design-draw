@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Background,
   BackgroundVariant,
@@ -21,7 +21,8 @@ import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
-import { PalettePanel, DRAG_TYPE } from './panels/PalettePanel'
+import { absoluteNodePosition, findRegionForType, type PlacementNode } from './lib/palettePlacement'
+import { PalettePanel } from './panels/PalettePanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
 import { urlShortener } from './scenarios/url-shortener'
@@ -92,6 +93,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [])
 
   // position === null: let dagre place the node (e.g. "+" inside a group).
+  // Returns the new id so callers can select the Component right away.
   const addComponent = useCallback(
     (type: NodeType, position: { x: number; y: number } | null, parentId?: string) => {
       const id = `c-${uid()}`
@@ -103,6 +105,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         ],
       }))
       if (position) setManualPositions((current) => ({ ...current, [id]: position }))
+      return id
     },
     [],
   )
@@ -112,12 +115,18 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     [addComponent],
   )
 
+  // Component added from the palette and awaiting its selection highlight
+  // (the RF node it names only exists after the sync below ran once).
+  const pendingSelectRef = useRef<string | null>(null)
+
   // Sync derived graph into React Flow. Relayout (dagre, cluster-aware) when the
   // visible node set or nesting changes; otherwise keep positions and refresh data.
   useEffect(() => {
     const structureKey = built.nodes.map((n) => `${n.id}:${n.parentId ?? ''}`).sort().join('|')
     const currentKey = nodesRef.current.map((n) => `${n.id}:${(n.data as Component).parentId ?? ''}`).sort().join('|')
     const structureChanged = structureKey !== currentKey
+    const pending = pendingSelectRef.current
+    pendingSelectRef.current = null
     let nextNodes: SystemNodeModel[]
     if (structureChanged) {
       const { positions, sizes } = computeLayout(built.nodes, built.edges)
@@ -135,6 +144,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           position: manualPositions[c.id] ?? relative,
           parentId: c.parentId,
           extent: c.parentId ? ('parent' as const) : undefined,
+          selected: c.id === pending,
           ...(size ? { style: { width: size.width, height: size.height } } : {}),
         }
       })
@@ -143,8 +153,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       nextNodes = built.nodes.map((c) => {
         const current = nodesRef.current.find((n) => n.id === c.id)
         return current
-          ? { ...current, data: { ...c, onAddChild: handleAddChild } }
-          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild }, position: { x: 0, y: 0 } }
+          ? { ...current, data: { ...c, onAddChild: handleAddChild }, selected: c.id === pending || current.selected }
+          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild }, position: { x: 0, y: 0 }, selected: c.id === pending }
       })
     }
     setNodes(nextNodes)
@@ -255,48 +265,41 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     setSelection(null)
   }, [setNodes, setEdges])
 
-  const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    event.dataTransfer.dropEffect = 'move'
-  }, [])
-
-  const onDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault()
-      const type = event.dataTransfer.getData(DRAG_TYPE) as NodeType
-      if (!(type in NODE_META)) return
-      const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY })
-
-      // Nest inside the innermost region containing the drop point.
-      let parentId: string | undefined
-      let bestArea = Infinity
-      for (const node of nodesRef.current) {
-        const def = node.data
-        if (def.type !== 'container' && def.type !== 'main-group') continue
-        if (type === 'main-group') continue // groups are always top-level
-        if (type === 'container' && def.type !== 'main-group') continue // containers nest only in groups
-        const width = node.measured?.width ?? 0
-        const height = node.measured?.height ?? 0
-        if (width === 0) continue
-        const within =
-          flowPos.x >= node.position.x &&
-          flowPos.x <= node.position.x + width &&
-          flowPos.y >= node.position.y &&
-          flowPos.y <= node.position.y + height
-        if (!within) continue
-        const area = width * height
-        if (area < bestArea) {
-          bestArea = area
-          parentId = node.id
-        }
-      }
+  // Palette placement (ticket #10): one entry point for every input path.
+  // point === null adds at the centre of the current view; otherwise the
+  // Component lands at the drop point — same nesting rules for both.
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const handlePaletteAdd = useCallback(
+    (type: NodeType, point: { x: number; y: number } | null) => {
+      const bounds = canvasRef.current?.getBoundingClientRect()
+      const screen = point ?? (bounds ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 } : null)
+      if (!screen) return
+      const flowPos = screenToFlowPosition(screen)
+      const placementNodes: PlacementNode[] = nodesRef.current.map((n) => ({
+        id: n.id,
+        type: (n.data as Component).type,
+        parentId: (n.data as Component).parentId,
+        position: n.position,
+        measured: n.measured,
+      }))
+      const parentId = findRegionForType(placementNodes, flowPos, type)
       const parent = parentId ? nodesRef.current.find((n) => n.id === parentId) : undefined
-      const position = parent
-        ? { x: flowPos.x - parent.position.x, y: flowPos.y - parent.position.y }
-        : flowPos
-      addComponent(type, position, parentId)
+      const parentOrigin = parent
+        ? absoluteNodePosition(
+            { id: parent.id, type: (parent.data as Component).type, parentId: (parent.data as Component).parentId, position: parent.position, measured: parent.measured },
+            new Map(placementNodes.map((p) => [p.id, p])),
+          )
+        : { x: 0, y: 0 }
+      const position = parent ? { x: flowPos.x - parentOrigin.x, y: flowPos.y - parentOrigin.y } : flowPos
+
+      const id = addComponent(type, position, parentId)
+      // Select the new Component and show the Properties panel.
+      pendingSelectRef.current = id
+      setSelection({ kind: 'node', id })
+      setNodes((current) => current.map((n) => ({ ...n, selected: n.id === id })))
+      setRightOpen(true)
     },
-    [screenToFlowPosition, addComponent],
+    [screenToFlowPosition, addComponent, setNodes],
   )
 
   const resetAll = useCallback(() => {
@@ -389,12 +392,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
             </button>
           </header>
 
-          <PalettePanel />
+          <PalettePanel onAdd={handlePaletteAdd} />
         </div>
       </aside>
 
       {/* Canvas */}
-      <main aria-label="Diagram canvas" className="relative min-w-0 flex-1">
+      <main ref={canvasRef} aria-label="Diagram canvas" className="relative min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -406,8 +409,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           onEdgesDelete={onEdgesDelete}
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
-          onDrop={onDrop}
-          onDragOver={onDragOver}
           deleteKeyCode={['Backspace', 'Delete']}
           minZoom={0.1}
           fitView

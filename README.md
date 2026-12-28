@@ -15,7 +15,7 @@ A diagram here isn't a picture — it's alive. Every scenario comes with its own
 - **States** — sliders, switches and dropdowns that drive the diagram. Some run on a log scale with milestone ticks, so going from "small" to "huge" is one smooth drag.
 - **Scenarios** — each one is a self-contained lesson: a system, its controls, and its notes. The repo ships with one to learn from, and new ones are easy to add.
 - **Diagrams that explain themselves** — notes are attached to states, so each one lights up exactly when it becomes relevant.
-- **Edit anything** — drag boxes in, group them, connect them, rename everything you see. Your edits sit on top of the scenario, so one **Reset** always brings the original back.
+- **Edit anything** — tap or drag boxes in, group them, connect them, rename everything you see. Your edits sit on top of the scenario, so one **Reset** always brings the original back.
 - **Make your own rules** — create new controls on the fly and decide which parts of the diagram appear because of them.
 
 ## Why not just read an article?
