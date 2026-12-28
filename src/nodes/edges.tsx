@@ -5,12 +5,13 @@ import type { EdgeDef, EdgeDomain } from '../types'
 export type SystemEdgeModel = Edge<EdgeDef & { onInsert?: (edgeId: string) => void }, 'system'>
 
 // Edge conventions (VisualFlow-style): solid animated = sync call, dashed = async event,
-// color-coded by domain.
+// color-coded by domain. Colours are tokens (src/index.css); var() references
+// resolve in inline styles and in the SVG style attributes React Flow uses.
 export const DOMAIN_COLORS: Record<EdgeDomain, string> = {
-  traffic: '#38bdf8',
-  auth: '#34d399',
-  data: '#a78bfa',
-  events: '#fbbf24',
+  traffic: 'var(--color-domain-traffic)',
+  auth: 'var(--color-domain-auth)',
+  data: 'var(--color-domain-data)',
+  events: 'var(--color-domain-events)',
 }
 
 export function SystemEdgeView({
@@ -43,16 +44,9 @@ export function SystemEdgeView({
       <EdgeLabelRenderer>
         <div
           className="nodrag nopan absolute flex items-center gap-1"
-          style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+          style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ['--edge-color' as string]: color }}
         >
-          {def.label && (
-            <span
-              className="rounded-full px-1.5 py-0.5 text-[10px] leading-none"
-              style={{ color, background: '#18181bd9', border: `1px solid ${color}44` }}
-            >
-              {def.label}
-            </span>
-          )}
+          {def.label && <span className="sys-edge-label rounded-full px-1.5 py-0.5 text-[10px] leading-none">{def.label}</span>}
           <button
             type="button"
             title="Insert a component into this flow"
@@ -61,7 +55,6 @@ export function SystemEdgeView({
               def.onInsert?.(id)
             }}
             className={`sys-edge-plus${selected ? ' is-active' : ''}`}
-            style={{ color, borderColor: `${color}55`, background: '#18181bd9' }}
           >
             <Plus size={10} />
           </button>

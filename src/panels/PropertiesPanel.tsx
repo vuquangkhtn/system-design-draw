@@ -29,13 +29,13 @@ export function PropertiesPanel({
   return (
     <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Properties</div>
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">Properties</div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onDeselect}
             title="Close — back to scenario"
-            className="flex items-center gap-1 rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-200"
+            className="flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
           >
             <X size={12} /> Close
           </button>
@@ -44,7 +44,7 @@ export function PropertiesPanel({
       </header>
 
       {!selection || !editable ? (
-        <p className="text-[11px] text-zinc-600">Nothing selected.</p>
+        <p className="text-[11px] text-ink-faint">Nothing selected.</p>
       ) : (
         <PanelBody editable={editable} states={states} parentCandidates={parentCandidates} onSave={onSave} />
       )}
@@ -67,7 +67,7 @@ function PanelBody({
   const isMainGroup = isNode && editable.type === 'main-group'
 
   return (
-    <div className="space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5">
+    <div className="space-y-2.5 rounded-lg border border-line bg-surface/60 p-2.5">
       <label className="block">
         <span className={labelClass}>Label</span>
         <input
@@ -174,7 +174,7 @@ function PanelBody({
         onChange={(condition) => onSave(editable.id, { showIf: condition })}
       />
 
-      <p className="text-[10px] text-zinc-600">Press Delete/Backspace to remove the selection.</p>
+      <p className="text-[10px] text-ink-faint">Press Delete/Backspace to remove the selection.</p>
     </div>
   )
 }

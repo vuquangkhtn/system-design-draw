@@ -19,7 +19,7 @@ export function CollapsibleSection({ title, defaultOpen = true, actions, fill = 
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500 transition-colors hover:text-zinc-300"
+          className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-ink-subtle transition-colors hover:text-ink-hover"
           title={open ? 'Collapse section' : 'Expand section'}
         >
           <ChevronDown size={11} className={`transition-transform ${open ? '' : '-rotate-90'}`} />

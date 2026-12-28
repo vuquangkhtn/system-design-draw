@@ -43,7 +43,7 @@ const edgeTypes: EdgeTypes = { system: SystemEdgeView }
 const uid = () => crypto.randomUUID().slice(0, 8)
 
 const floatButtonClass =
-  'flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-zinc-400 shadow-lg transition-colors hover:border-zinc-500 hover:text-zinc-200'
+  'flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface text-ink-muted shadow-lg transition-colors hover:border-line-focus hover:text-ink'
 
 function Workspace({ definition }: { definition: DiagramDefinition }) {
   const [state, setState] = useState<StateValues>(() => defaultStateValues(definition.states))
@@ -375,14 +375,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     <div className="flex h-full">
       {/* Left panel: controls / palette / properties */}
       <aside className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
-        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-zinc-800 bg-zinc-900/40 p-4">
+        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-line bg-surface/40 p-4">
           <header className="flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">System Design Flow</div>
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
             <button
               type="button"
               onClick={() => setLeftOpen(false)}
               title="Collapse panel"
-              className="text-zinc-500 hover:text-zinc-300"
+              className="text-ink-subtle hover:text-ink-hover"
             >
               <PanelLeftClose size={13} />
             </button>
@@ -411,14 +411,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           minZoom={0.1}
           fitView
         >
-          <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} color="#3f3f46" />
+          <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} color="var(--color-canvas-dot)" />
           <Controls showInteractive={false} />
           <MiniMap
             pannable
             zoomable
-            bgColor="#0c0c0e"
-            maskColor="rgba(9,9,11,0.75)"
-            nodeColor={(node) => NODE_META[(node.data as Component)?.type]?.accent ?? '#52525b'}
+            bgColor="var(--color-minimap)"
+            maskColor="var(--color-minimap-mask)"
+            nodeColor={(node) => NODE_META[(node.data as Component)?.type]?.accent ?? 'var(--color-line-hover)'}
           />
           <Panel position="top-left">
             {!leftOpen && (
@@ -450,8 +450,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           because `transition-all` also transitions `visibility` (flips at the end
           when hiding, immediately when showing) — do not narrow to transition-[width]. */}
       <aside
-        className={`h-full shrink-0 overflow-hidden bg-zinc-900/40 transition-all duration-300 ${
-          rightOpen ? 'w-80 border-l border-zinc-800' : 'invisible w-0'
+        className={`h-full shrink-0 overflow-hidden bg-surface/40 transition-all duration-300 ${
+          rightOpen ? 'w-80 border-l border-line' : 'invisible w-0'
         }`}
       >
         <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto p-4">

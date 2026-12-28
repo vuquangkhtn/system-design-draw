@@ -24,7 +24,7 @@ export function PanelCollapseButton({ collapse }: { collapse: PanelCollapse }) {
       onClick={collapse.onCollapse}
       aria-label="Collapse right panel"
       title="Collapse right panel"
-      className="relative shrink-0 p-1.5 text-zinc-500 transition-colors after:absolute after:-inset-y-2.5 after:-left-2 after:-right-2.5 after:content-[''] hover:text-zinc-300"
+      className="relative shrink-0 p-1.5 text-ink-subtle transition-colors after:absolute after:-inset-y-2.5 after:-left-2 after:-right-2.5 after:content-[''] hover:text-ink-hover"
     >
       <PanelRightClose size={14} />
     </button>

@@ -18,8 +18,8 @@ const NUMBER_OPS: CompareOp[] = ['>=', '>', '<=', '<', '==', '!=']
 const EQUALITY_OPS: CompareOp[] = ['==', '!=']
 
 export const inputClass =
-  'w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-zinc-500'
-export const labelClass = 'text-[10px] uppercase tracking-wide text-zinc-500'
+  'w-full rounded-md border border-line-strong bg-canvas px-2 py-1 text-xs text-ink outline-none focus:border-line-focus'
+export const labelClass = 'text-[10px] uppercase tracking-wide text-ink-subtle'
 
 export function ConditionBuilder({
   condition,
@@ -64,24 +64,24 @@ export function ConditionBuilder({
   }
 
   return (
-    <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-2">
+    <div className="rounded-md border border-line bg-canvas/60 p-2">
       <div className="mb-1.5 flex items-center justify-between">
         <span className={labelClass}>Visibility</span>
         {clauses.length > 0 && (
-          <button type="button" onClick={() => commit([])} className="text-[10px] text-zinc-500 hover:text-zinc-300">
+          <button type="button" onClick={() => commit([])} className="text-[10px] text-ink-subtle hover:text-ink-hover">
             Always show
           </button>
         )}
       </div>
 
-      {clauses.length === 0 && <p className="mb-1.5 text-[11px] text-zinc-600">Always visible</p>}
+      {clauses.length === 0 && <p className="mb-1.5 text-[11px] text-ink-faint">Always visible</p>}
 
       <div className="space-y-1.5">
         {clauses.map((clause, index) => {
           const stateVar = findVar(clause.var)
           return (
             <div key={index} className="flex items-center gap-1">
-              {index > 0 && <span className="shrink-0 text-[9px] uppercase text-zinc-600">and</span>}
+              {index > 0 && <span className="shrink-0 text-[9px] uppercase text-ink-faint">and</span>}
               <select
                 value={clause.var}
                 onChange={(e) => varChanged(index, e.target.value)}
@@ -143,7 +143,7 @@ export function ConditionBuilder({
               <button
                 type="button"
                 onClick={() => commit(clauses.filter((_, i) => i !== index))}
-                className="shrink-0 px-0.5 text-zinc-600 hover:text-rose-400"
+                className="shrink-0 px-0.5 text-ink-faint hover:text-danger"
                 title="Remove condition"
               >
                 ×
@@ -157,13 +157,13 @@ export function ConditionBuilder({
         <button
           type="button"
           onClick={() => commit([...clauses, defaultClause()])}
-          className="mt-1.5 text-[10px] text-sky-400 hover:text-sky-300"
+          className="mt-1.5 text-[10px] text-accent hover:text-accent-bright"
         >
           + AND condition
         </button>
       )}
       {states.length === 0 && (
-        <p className="mt-1.5 text-[10px] text-zinc-600">Create a state variable first to attach conditions.</p>
+        <p className="mt-1.5 text-[10px] text-ink-faint">Create a state variable first to attach conditions.</p>
       )}
     </div>
   )

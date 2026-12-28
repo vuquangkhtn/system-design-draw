@@ -1,7 +1,137 @@
 @import "tailwindcss";
 
-:root {
+/* ============================================================================
+   Colour token layer (ticket #7) — the ONLY place raw palette values live.
+   Semantic tokens are defined once as CSS variables below and mapped into
+   Tailwind's theme (`@theme inline`) so components use token utilities
+   (bg-surface, text-ink-muted, border-line-strong, bg-surface/40, …).
+   A test (src/theme/noRawColors.test.ts) fails when a raw colour appears
+   outside this file. Dark values reproduce the pre-token appearance exactly.
+   ========================================================================== */
+
+@theme inline {
+  /* canvas */
+  --color-canvas: var(--canvas);
+  --color-canvas-dot: var(--canvas-dot);
+  /* surfaces */
+  --color-surface: var(--surface); /* panels, forms, palette items, buttons */
+  --color-card: var(--card); /* component card on the canvas */
+  --color-surface-chip: var(--surface-chip); /* count chips, hover fills */
+  --color-surface-disabled: var(--surface-disabled); /* disabled button fill */
+  --color-minimap: var(--minimap);
+  --color-minimap-mask: var(--minimap-mask);
+  /* lines */
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-hover: var(--line-hover);
+  --color-line-focus: var(--line-focus);
+  /* ink */
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-disabled: var(--ink-disabled);
+  --color-ink-inverse: var(--ink-inverse);
+  /* accents */
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-bright: var(--accent-bright);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-shade: var(--primary-shade);
+  --color-primary-deep: var(--primary-deep);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-border: var(--danger-border);
+  --color-danger-bg: var(--danger-bg);
+  --color-success: var(--success);
+  /* regions */
+  --color-group: var(--group);
+  /* per-type Component accents and edge domain colours */
+  --color-node-client: var(--node-client);
+  --color-node-cdn: var(--node-cdn);
+  --color-node-lb: var(--node-lb);
+  --color-node-gateway: var(--node-gateway);
+  --color-node-service: var(--node-service);
+  --color-node-cache: var(--node-cache);
+  --color-node-sql: var(--node-sql);
+  --color-node-nosql: var(--node-nosql);
+  --color-node-queue: var(--node-queue);
+  --color-node-storage: var(--node-storage);
+  --color-node-search: var(--node-search);
+  --color-node-auth: var(--node-auth);
+  --color-node-rate-limit: var(--node-rate-limit);
+  --color-node-container: var(--node-container);
+  --color-node-main-group: var(--node-main-group);
+  --color-domain-traffic: var(--domain-traffic);
+  --color-domain-auth: var(--domain-auth);
+  --color-domain-data: var(--domain-data);
+  --color-domain-events: var(--domain-events);
+}
+
+/* Dark theme: today's appearance. The light palette (plus its color-scheme)
+   arrives with the light-theme ticket (#17) — until then [data-theme='light']
+   simply resolves to these same values, so switching is invisible. */
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
+
+  --canvas: #09090b;
+  --canvas-dot: #3f3f46;
+  --surface: #18181b;
+  --card: #131316;
+  --surface-chip: #27272a;
+  --surface-disabled: #3f3f46;
+  --minimap: #0c0c0e;
+  --minimap-mask: rgb(9 9 11 / 0.75);
+  --line: #27272a;
+  --line-strong: #3f3f46;
+  --line-hover: #52525b;
+  --line-focus: #71717a;
+  --ink: #e4e4e7;
+  --ink-strong: #f4f4f5;
+  --ink-hover: #d4d4d8;
+  --ink-muted: #a1a1aa;
+  --ink-subtle: #71717a;
+  --ink-faint: #52525b;
+  --ink-disabled: #3f3f46;
+  --ink-inverse: #ffffff;
+  --accent: #38bdf8;
+  --accent-soft: #bae6fd;
+  --accent-bright: #7dd3fc;
+  --primary: #0284c7;
+  --primary-hover: #0ea5e9;
+  --primary-shade: #0c4a6e;
+  --primary-deep: #082f49;
+  --danger: #fb7185;
+  --danger-soft: #fda4af;
+  --danger-strong: #be123c;
+  --danger-border: #9f1239;
+  --danger-bg: #4c0519;
+  --success: #4ade80;
+  --group: #6366f1;
+  --node-client: #94a3b8;
+  --node-cdn: #22d3ee;
+  --node-lb: #38bdf8;
+  --node-gateway: #a78bfa;
+  --node-service: #60a5fa;
+  --node-cache: #fb7185;
+  --node-sql: #34d399;
+  --node-nosql: #fbbf24;
+  --node-queue: #c084fc;
+  --node-storage: #2dd4bf;
+  --node-search: #fb923c;
+  --node-auth: #4ade80;
+  --node-rate-limit: #e879f9;
+  --node-container: #a1a1aa;
+  --node-main-group: #818cf8;
+  --domain-traffic: #38bdf8;
+  --domain-auth: #34d399;
+  --domain-data: #a78bfa;
+  --domain-events: #fbbf24;
 }
 
 html,
@@ -12,15 +142,15 @@ body,
 
 body {
   margin: 0;
-  background: #09090b;
-  color: #e4e4e7;
+  background: var(--canvas);
+  color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 /* ---------- React Flow dark canvas ---------- */
 
 .react-flow {
-  background: #09090b;
+  background: var(--canvas);
 }
 
 /* System node card */
@@ -28,15 +158,15 @@ body {
   width: 220px;
   min-height: 64px;
   border-radius: 10px;
-  border: 1px solid #27272a;
-  background: #131316;
+  border: 1px solid var(--line);
+  background: var(--card);
   transition: border-color 0.15s, box-shadow 0.15s;
   animation: node-in 0.25s ease-out;
 }
 
 .sys-node.selected {
-  border-color: var(--accent, #60a5fa);
-  box-shadow: 0 0 0 1px var(--accent, #60a5fa);
+  border-color: var(--node-accent);
+  box-shadow: 0 0 0 1px var(--node-accent);
 }
 
 @keyframes node-in {
@@ -50,11 +180,24 @@ body {
   }
 }
 
+/* Accent chip behind the node icon (colour travels via --node-accent). */
+.sys-node-icon {
+  background: color-mix(in srgb, var(--node-accent) 12%, transparent);
+  color: var(--node-accent);
+}
+
+/* Type tag on the node card. */
+.sys-node-tag {
+  color: var(--node-accent);
+  border-color: color-mix(in srgb, var(--node-accent) 27%, transparent);
+  background: color-mix(in srgb, var(--node-accent) 5%, transparent);
+}
+
 .sys-handle {
   width: 8px;
   height: 8px;
-  background: #18181b;
-  border: 1.5px solid #52525b;
+  background: var(--surface);
+  border: 1.5px solid var(--line-hover);
 }
 
 /* Region nodes: container (dashed fieldset legend) & main-group (title bar + tint).
@@ -70,7 +213,7 @@ body {
 }
 
 .sys-region--container {
-  border: 1.5px dashed #71717a;
+  border: 1.5px dashed var(--line-focus);
   background: transparent;
 }
 
@@ -78,13 +221,13 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1.5px solid #6366f1;
-  background: rgba(99, 102, 241, 0.12);
+  border: 1.5px solid var(--group);
+  background: color-mix(in srgb, var(--group) 12%, transparent);
 }
 
 .sys-region.selected {
-  border-color: var(--accent, #818cf8);
-  box-shadow: 0 0 0 1px var(--accent, #818cf8);
+  border-color: var(--node-accent);
+  box-shadow: 0 0 0 1px var(--node-accent);
 }
 
 /* fieldset-style legend sitting on the container's top border */
@@ -99,7 +242,8 @@ body {
   max-width: calc(100% - 32px);
   padding: 3px 10px;
   border-radius: 9999px;
-  background: #09090b;
+  background: var(--canvas);
+  color: var(--node-accent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -114,7 +258,8 @@ body {
   gap: 7px;
   height: 36px;
   padding: 0 10px 0 12px;
-  background: rgba(129, 140, 248, 0.26);
+  background: color-mix(in srgb, var(--node-accent) 26%, transparent);
+  color: var(--node-accent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -129,18 +274,24 @@ body {
   height: 22px;
   flex: none;
   border-radius: 9999px;
-  border: 1px solid rgba(9, 9, 11, 0.5);
-  background: rgba(9, 9, 11, 0.55);
-  color: #e4e4e7;
+  border: 1px solid color-mix(in srgb, var(--canvas) 50%, transparent);
+  background: color-mix(in srgb, var(--canvas) 55%, transparent);
+  color: var(--ink);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .sys-region-add:hover {
-  background: rgba(9, 9, 11, 0.85);
+  background: color-mix(in srgb, var(--canvas) 85%, transparent);
 }
 
-/* "+" insert button on edges */
+/* Edge label chip and "+" insert button (colour travels via --edge-color). */
+.sys-edge-label {
+  color: var(--edge-color);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--edge-color) 27%, transparent);
+}
+
 .sys-edge-plus {
   pointer-events: auto;
   display: flex;
@@ -149,7 +300,9 @@ body {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  border: 1px solid;
+  border: 1px solid color-mix(in srgb, var(--edge-color) 33%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--edge-color);
   cursor: pointer;
   opacity: 0.45;
   transition: opacity 0.15s, transform 0.15s;
@@ -167,13 +320,13 @@ body {
 }
 
 .react-flow__controls button {
-  background: #18181b;
-  border-bottom: 1px solid #27272a;
-  color: #a1a1aa;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
 }
 
 .react-flow__controls button:hover {
-  background: #27272a;
+  background: var(--surface-chip);
 }
 
 .react-flow__controls button svg {
@@ -181,7 +334,7 @@ body {
 }
 
 .react-flow__minimap {
-  border: 1px solid #27272a;
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -189,7 +342,7 @@ body {
 /* Thin scrollbar for inner scroll areas (notes list) */
 .sys-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .sys-scroll::-webkit-scrollbar {
@@ -201,19 +354,19 @@ body {
 }
 
 .sys-scroll::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: var(--line-strong);
   border-radius: 9999px;
 }
 
 .sys-scroll::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+  background: var(--line-hover);
 }
 
-/* Dark log slider */
+/* Slider (dark) */
 .sys-slider {  appearance: none;
   height: 4px;
   border-radius: 9999px;
-  background: #27272a;
+  background: var(--line);
   outline: none;
   cursor: pointer;
 }
@@ -223,8 +376,8 @@ body {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #38bdf8;
-  border: 2px solid #0c4a6e;
+  background: var(--accent);
+  border: 2px solid var(--primary-shade);
   cursor: grab;
 }
 
@@ -232,7 +385,7 @@ body {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #38bdf8;
-  border: 2px solid #0c4a6e;
+  background: var(--accent);
+  border: 2px solid var(--primary-shade);
   cursor: grab;
 }

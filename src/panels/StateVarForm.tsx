@@ -74,26 +74,26 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-xs">
+    <div className="rounded-lg border border-line-strong bg-surface p-3 text-xs">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-medium text-zinc-200">New state variable</span>
-        <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300" title="Close">
+        <span className="font-medium text-ink">New state variable</span>
+        <button type="button" onClick={onClose} className="text-ink-subtle hover:text-ink-hover" title="Close">
           <X size={13} />
         </button>
       </div>
 
       <label className="mb-2 block">
-        <span className="text-zinc-500">Name</span>
+        <span className="text-ink-subtle">Name</span>
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="e.g. Users, Custom Alias, Region"
-          className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-zinc-200 outline-none focus:border-zinc-500"
+          className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-2 py-1.5 text-ink outline-none focus:border-line-focus"
         />
       </label>
 
       <div className="mb-2">
-        <span className="text-zinc-500">Type</span>
+        <span className="text-ink-subtle">Type</span>
         <div className="mt-1 flex gap-1">
           {(
             [
@@ -108,8 +108,8 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
               onClick={() => setType(value)}
               className={`flex-1 rounded-md border px-2 py-1 transition-colors ${
                 type === value
-                  ? 'border-sky-600 bg-sky-950 text-sky-300'
-                  : 'border-zinc-700 bg-zinc-950 text-zinc-400 hover:border-zinc-500'
+                  ? 'border-primary bg-primary-deep text-accent-bright'
+                  : 'border-line-strong bg-canvas text-ink-muted hover:border-line-focus'
               }`}
             >
               {text}
@@ -122,25 +122,25 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
         <div className="mb-2 space-y-1.5">
           <div className="flex gap-2">
             <label className="flex-1">
-              <span className="text-zinc-500">Min</span>
+              <span className="text-ink-subtle">Min</span>
               <input
                 type="number"
                 value={min}
                 onChange={(e) => setMin(Number(e.target.value) || 0)}
-                className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-zinc-200 outline-none focus:border-zinc-500"
+                className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-2 py-1.5 text-ink outline-none focus:border-line-focus"
               />
             </label>
             <label className="flex-1">
-              <span className="text-zinc-500">Max</span>
+              <span className="text-ink-subtle">Max</span>
               <input
                 type="number"
                 value={max}
                 onChange={(e) => setMax(Number(e.target.value) || 0)}
-                className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-zinc-200 outline-none focus:border-zinc-500"
+                className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-2 py-1.5 text-ink outline-none focus:border-line-focus"
               />
             </label>
           </div>
-          <label className="flex items-center gap-2 text-zinc-400">
+          <label className="flex items-center gap-2 text-ink-muted">
             <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} />
             Log scale (for growth metrics like users/rps)
           </label>
@@ -149,21 +149,21 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
 
       {type === 'enum' && (
         <label className="mb-2 block">
-          <span className="text-zinc-500">Options (comma separated)</span>
+          <span className="text-ink-subtle">Options (comma separated)</span>
           <input
             value={optionsText}
             onChange={(e) => setOptionsText(e.target.value)}
-            className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-zinc-200 outline-none focus:border-zinc-500"
+            className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-2 py-1.5 text-ink outline-none focus:border-line-focus"
           />
         </label>
       )}
 
-      {error && <div className="mb-2 rounded-md border border-rose-800 bg-rose-950/60 px-2 py-1.5 text-rose-300">{error}</div>}
+      {error && <div className="mb-2 rounded-md border border-danger-border bg-danger-bg/60 px-2 py-1.5 text-danger-soft">{error}</div>}
 
       <button
         type="button"
         onClick={submit}
-        className="w-full rounded-md bg-sky-600 px-2 py-1.5 font-medium text-white transition-colors hover:bg-sky-500"
+        className="w-full rounded-md bg-primary px-2 py-1.5 font-medium text-ink-inverse transition-colors hover:bg-primary-hover"
       >
         Create variable
       </button>

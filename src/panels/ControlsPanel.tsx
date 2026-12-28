@@ -37,8 +37,8 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between">
-        <span className="text-[11px] text-zinc-400">{stateVar.label}</span>
-        <span className="font-mono text-xs text-sky-300">{formatNumber(value)}</span>
+        <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
+        <span className="font-mono text-xs text-accent-bright">{formatNumber(value)}</span>
       </div>
       <input
         type="range"
@@ -61,7 +61,7 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
             return (
               <span
                 key={t.value}
-                className="absolute -translate-x-1/2 text-[9px] leading-none text-zinc-600"
+                className="absolute -translate-x-1/2 text-[9px] leading-none text-ink-faint"
                 style={{ left: `${left}%` }}
               >
                 {t.label}
@@ -95,7 +95,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
         <button
           type="button"
           onClick={() => setShowForm((s) => !s)}
-          className="flex items-center gap-1 rounded-md border border-zinc-700 px-1.5 py-0.5 text-[10px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-200"
+          className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-[10px] text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
         >
           <Plus size={11} /> Add variable
         </button>
@@ -104,12 +104,12 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
       {showForm && <div className="mb-2"><StateVarForm existingIds={states.map((s) => s.id)} onCreate={onAdd} onClose={() => setShowForm(false)} /></div>}
 
       {states.length === 0 && !showForm && (
-        <p className="text-[11px] text-zinc-600">No state variables yet. Add one to make the chart dynamic.</p>
+        <p className="text-[11px] text-ink-faint">No state variables yet. Add one to make the chart dynamic.</p>
       )}
 
       <div className="space-y-3">
         {states.map((stateVar) => (
-          <div key={stateVar.id} className="group rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-2">            <div className="flex items-start justify-between gap-2">
+          <div key={stateVar.id} className="group rounded-lg border border-line bg-surface/60 px-2.5 py-2">            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {stateVar.type === 'number' && (
                   <NumberControl stateVar={stateVar} value={Number(values[stateVar.id] ?? stateVar.default)} onChange={(v) => onChange(stateVar.id, v)} />
@@ -120,18 +120,18 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                       type="checkbox"
                       checked={values[stateVar.id] === true}
                       onChange={(e) => onChange(stateVar.id, e.target.checked)}
-                      className="accent-sky-500"
+                      className="accent-primary-hover"
                     />
-                    <span className="text-[11px] text-zinc-400">{stateVar.label}</span>
+                    <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
                   </label>
                 )}
                 {stateVar.type === 'enum' && (
                   <label className="block">
-                    <span className="text-[11px] text-zinc-400">{stateVar.label}</span>
+                    <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
                     <select
                       value={String(values[stateVar.id] ?? stateVar.default)}
                       onChange={(e) => onChange(stateVar.id, e.target.value)}
-                      className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-zinc-500"
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-2 py-1 text-xs text-ink outline-none focus:border-line-focus"
                     >
                       {stateVar.options.map((option) => (
                         <option key={option} value={option}>{option}</option>
@@ -144,7 +144,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                 type="button"
                 title={refCounts[stateVar.id] ? `Referenced by ${refCounts[stateVar.id]} condition(s)` : 'Delete variable'}
                 onClick={() => handleDelete(stateVar)}
-                className="mt-0.5 text-zinc-700 opacity-0 transition-opacity hover:text-rose-400 group-hover:opacity-100"
+                className="mt-0.5 text-ink-disabled opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
               >
                 <X size={12} />
               </button>

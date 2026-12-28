@@ -31,22 +31,24 @@ interface NodeMeta {
   tag?: string
 }
 
+// Accents are colour tokens (src/index.css); the var() reference travels into
+// inline styles/SVG styles and into --node-accent for the stylesheet.
 export const NODE_META: Record<NodeType, NodeMeta> = {
-  client: { label: 'Client', icon: Globe, accent: '#94a3b8' },
-  cdn: { label: 'CDN', icon: Cloud, accent: '#22d3ee' },
-  lb: { label: 'Load Balancer', icon: Shuffle, accent: '#38bdf8' },
-  gateway: { label: 'API Gateway', icon: DoorOpen, accent: '#a78bfa' },
-  service: { label: 'Service', icon: Box, accent: '#60a5fa' },
-  cache: { label: 'Cache', icon: Zap, accent: '#fb7185', tag: 'Redis' },
-  sql: { label: 'SQL DB', icon: Database, accent: '#34d399', tag: 'PostgreSQL' },
-  nosql: { label: 'NoSQL DB', icon: Database, accent: '#fbbf24', tag: 'MongoDB' },
-  queue: { label: 'Queue', icon: MessageSquare, accent: '#c084fc', tag: 'Kafka' },
-  storage: { label: 'Object Storage', icon: HardDrive, accent: '#2dd4bf', tag: 'S3' },
-  search: { label: 'Search', icon: Search, accent: '#fb923c', tag: 'Elasticsearch' },
-  auth: { label: 'Auth', icon: ShieldCheck, accent: '#4ade80' },
-  'rate-limit': { label: 'Rate Limiter', icon: Gauge, accent: '#e879f9' },
-  container: { label: 'Container', icon: Boxes, accent: '#a1a1aa' },
-  'main-group': { label: 'Main Group', icon: Network, accent: '#818cf8' },
+  client: { label: 'Client', icon: Globe, accent: 'var(--color-node-client)' },
+  cdn: { label: 'CDN', icon: Cloud, accent: 'var(--color-node-cdn)' },
+  lb: { label: 'Load Balancer', icon: Shuffle, accent: 'var(--color-node-lb)' },
+  gateway: { label: 'API Gateway', icon: DoorOpen, accent: 'var(--color-node-gateway)' },
+  service: { label: 'Service', icon: Box, accent: 'var(--color-node-service)' },
+  cache: { label: 'Cache', icon: Zap, accent: 'var(--color-node-cache)', tag: 'Redis' },
+  sql: { label: 'SQL DB', icon: Database, accent: 'var(--color-node-sql)', tag: 'PostgreSQL' },
+  nosql: { label: 'NoSQL DB', icon: Database, accent: 'var(--color-node-nosql)', tag: 'MongoDB' },
+  queue: { label: 'Queue', icon: MessageSquare, accent: 'var(--color-node-queue)', tag: 'Kafka' },
+  storage: { label: 'Object Storage', icon: HardDrive, accent: 'var(--color-node-storage)', tag: 'S3' },
+  search: { label: 'Search', icon: Search, accent: 'var(--color-node-search)', tag: 'Elasticsearch' },
+  auth: { label: 'Auth', icon: ShieldCheck, accent: 'var(--color-node-auth)' },
+  'rate-limit': { label: 'Rate Limiter', icon: Gauge, accent: 'var(--color-node-rate-limit)' },
+  container: { label: 'Container', icon: Boxes, accent: 'var(--color-node-container)' },
+  'main-group': { label: 'Main Group', icon: Network, accent: 'var(--color-node-main-group)' },
 }
 
 export const NODE_TYPE_LIST = Object.keys(NODE_META) as NodeType[]
@@ -61,7 +63,7 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
       <>
         <Icon size={12} />
         <span className="truncate">{data.label}</span>
-        {data.sublabel && <span className="truncate text-zinc-500">· {data.sublabel}</span>}
+        {data.sublabel && <span className="truncate text-ink-subtle">· {data.sublabel}</span>}
       </>
     )
 
@@ -69,10 +71,10 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
       return (
         <div
           className={`sys-region sys-region--main-group${selected ? ' selected' : ''}`}
-          style={{ ['--accent' as string]: meta.accent }}
+          style={{ ['--node-accent' as string]: meta.accent }}
         >
           <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
-          <div className="sys-region-header" style={{ color: meta.accent }}>
+          <div className="sys-region-header">
             {label}
             <button
               type="button"
@@ -94,12 +96,10 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
     return (
       <div
         className={`sys-region sys-region--container${selected ? ' selected' : ''}`}
-        style={{ ['--accent' as string]: meta.accent }}
+        style={{ ['--node-accent' as string]: meta.accent }}
       >
         <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
-        <div className="sys-region-legend" style={{ color: meta.accent }}>
-          {label}
-        </div>
+        <div className="sys-region-legend">{label}</div>
         <Handle type="source" position={Position.Bottom} className="sys-handle" isConnectable />
       </div>
     )
@@ -107,31 +107,28 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
 
   const tag = data.tag ?? meta.tag
   return (
-    <div className={`sys-node${selected ? ' selected' : ''}`} style={{ ['--accent' as string]: meta.accent }}>
+    <div
+      className={`sys-node${selected ? ' selected' : ''}`}
+      style={{ ['--node-accent' as string]: meta.accent }}
+    >
       <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
       <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <div
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
-          style={{ background: `${meta.accent}1f`, color: meta.accent }}
-        >
+        <div className="sys-node-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
           <Icon size={16} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium text-zinc-100">{data.label}</span>
+            <span className="truncate text-[13px] font-medium text-ink-strong">{data.label}</span>
             {data.count != null && data.count > 1 && (
-              <span className="shrink-0 rounded bg-zinc-800 px-1 py-0.5 text-[10px] leading-none text-zinc-400">
+              <span className="shrink-0 rounded bg-surface-chip px-1 py-0.5 text-[10px] leading-none text-ink-muted">
                 ×{data.count}
               </span>
             )}
           </div>
-          {data.sublabel && <div className="truncate text-[11px] leading-tight text-zinc-500">{data.sublabel}</div>}
+          {data.sublabel && <div className="truncate text-[11px] leading-tight text-ink-subtle">{data.sublabel}</div>}
         </div>
         {tag && (
-          <span
-            className="shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium leading-none"
-            style={{ borderColor: `${meta.accent}44`, color: meta.accent, background: `${meta.accent}0d` }}
-          >
+          <span className="sys-node-tag shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium leading-none">
             {tag}
           </span>
         )}
