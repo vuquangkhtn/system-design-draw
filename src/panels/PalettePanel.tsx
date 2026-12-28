@@ -82,7 +82,7 @@ export function PalettePanel({ onAdd }: Props) {
 
   return (
     <CollapsibleSection title="Components">
-      <p className="mb-1.5 text-[10px] leading-relaxed text-ink-faint">
+      <p className="mb-1.5 text-10 leading-relaxed text-ink-faint">
         Tap to add at the centre, drag onto the canvas to place it — drop inside a container/group to nest it there.
       </p>
       <div className="grid grid-cols-2 gap-1.5">
@@ -97,7 +97,7 @@ export function PalettePanel({ onAdd }: Props) {
               aria-label={`Add ${meta.label}`}
               onPointerDown={(event) => startDrag(type, event)}
               onClick={onClick}
-              className={`flex cursor-grab items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 text-[11px] text-ink-muted transition-colors hover:border-line-hover hover:bg-surface-chip active:cursor-grabbing touch-none ${
+              className={`flex cursor-grab items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 text-11 text-ink-muted transition-colors hover:border-line-hover hover:bg-surface-chip active:cursor-grabbing touch-none ${
                 dragging?.type === type ? 'border-line-hover bg-surface-chip' : ''
               }`}
             >
@@ -119,7 +119,7 @@ function DragGhost({ type, point }: { type: NodeType; point: { x: number; y: num
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed z-50 flex -translate-y-1/2 items-center gap-1.5 rounded-md border border-line-hover bg-surface px-2 py-1.5 text-[11px] text-ink-muted shadow-lg"
+      className="pointer-events-none fixed z-50 flex -translate-y-1/2 items-center gap-1.5 rounded-md border border-line-hover bg-surface px-2 py-1.5 text-11 text-ink-muted shadow-lg"
       style={{ left: point.x, top: point.y }}
     >
       <Icon size={13} aria-hidden style={{ color: meta.accent }} />

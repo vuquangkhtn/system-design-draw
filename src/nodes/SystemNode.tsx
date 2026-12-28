@@ -118,17 +118,17 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium text-ink-strong">{data.label}</span>
+            <span className="truncate text-13 font-medium text-ink-strong">{data.label}</span>
             {data.count != null && data.count > 1 && (
-              <span className="shrink-0 rounded bg-surface-chip px-1 py-0.5 text-[10px] leading-none text-ink-muted">
+              <span className="shrink-0 rounded bg-surface-chip px-1 py-0.5 text-10 leading-none text-ink-muted">
                 ×{data.count}
               </span>
             )}
           </div>
-          {data.sublabel && <div className="truncate text-[11px] leading-tight text-ink-subtle">{data.sublabel}</div>}
+          {data.sublabel && <div className="truncate text-11 leading-tight text-ink-subtle">{data.sublabel}</div>}
         </div>
         {tag && (
-          <span className="sys-node-tag shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium leading-none">
+          <span className="sys-node-tag shrink-0 rounded-full border px-1.5 py-0.5 text-9 font-medium leading-none">
             {tag}
           </span>
         )}

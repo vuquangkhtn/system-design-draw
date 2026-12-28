@@ -46,7 +46,7 @@ export function SystemEdgeView({
           className="nodrag nopan absolute flex items-center gap-1"
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ['--edge-color' as string]: color }}
         >
-          {def.label && <span className="sys-edge-label rounded-full px-1.5 py-0.5 text-[10px] leading-none">{def.label}</span>}
+          {def.label && <span className="sys-edge-label rounded-full px-1.5 py-0.5 text-10 leading-none">{def.label}</span>}
           <button
             type="button"
             title="Insert a component into this flow"

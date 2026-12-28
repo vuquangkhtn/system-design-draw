@@ -29,13 +29,13 @@ export function PropertiesPanel({
   return (
     <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between">
-        <h2 className="text-[10px] font-semibold uppercase tracking-widest text-accent">Properties</h2>
+        <h2 className="text-10 font-semibold uppercase tracking-widest text-accent">Properties</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onDeselect}
             title="Close — back to scenario"
-            className="flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+            className="flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
           >
             <X size={12} /> Close
           </button>
@@ -44,7 +44,7 @@ export function PropertiesPanel({
       </header>
 
       {!selection || !editable ? (
-        <p className="text-[11px] text-ink-faint">Nothing selected.</p>
+        <p className="text-11 text-ink-faint">Nothing selected.</p>
       ) : (
         <PanelBody editable={editable} states={states} parentCandidates={parentCandidates} onSave={onSave} />
       )}
@@ -174,7 +174,7 @@ function PanelBody({
         onChange={(condition) => onSave(editable.id, { showIf: condition })}
       />
 
-      <p className="text-[10px] text-ink-faint">Press Delete/Backspace to remove the selection.</p>
+      <p className="text-10 text-ink-faint">Press Delete/Backspace to remove the selection.</p>
     </div>
   )
 }

@@ -37,7 +37,7 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between">
-        <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
+        <span className="text-11 text-ink-muted">{stateVar.label}</span>
         <span className="font-mono text-xs text-accent-bright">{formatNumber(value)}</span>
       </div>
       <input
@@ -62,7 +62,7 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
             return (
               <span
                 key={t.value}
-                className="absolute -translate-x-1/2 text-[9px] leading-none text-ink-faint"
+                className="absolute -translate-x-1/2 text-9 leading-none text-ink-faint"
                 style={{ left: `${left}%` }}
               >
                 {t.label}
@@ -96,7 +96,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
         <button
           type="button"
           onClick={() => setShowForm((s) => !s)}
-          className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-[10px] text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+          className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
         >
           <Plus size={11} /> Add variable
         </button>
@@ -105,7 +105,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
       {showForm && <div className="mb-2"><StateVarForm existingIds={states.map((s) => s.id)} onCreate={onAdd} onClose={() => setShowForm(false)} /></div>}
 
       {states.length === 0 && !showForm && (
-        <p className="text-[11px] text-ink-faint">No state variables yet. Add one to make the chart dynamic.</p>
+        <p className="text-11 text-ink-faint">No state variables yet. Add one to make the chart dynamic.</p>
       )}
 
       <div className="space-y-3">
@@ -121,14 +121,14 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                       type="checkbox"
                       checked={values[stateVar.id] === true}
                       onChange={(e) => onChange(stateVar.id, e.target.checked)}
-                      className="accent-primary-hover"
+                      className="size-6 accent-primary-hover"
                     />
-                    <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
+                    <span className="text-11 text-ink-muted">{stateVar.label}</span>
                   </label>
                 )}
                 {stateVar.type === 'enum' && (
                   <label className="block">
-                    <span className="text-[11px] text-ink-muted">{stateVar.label}</span>
+                    <span className="text-11 text-ink-muted">{stateVar.label}</span>
                     <select
                       value={String(values[stateVar.id] ?? stateVar.default)}
                       onChange={(e) => onChange(stateVar.id, e.target.value)}
@@ -146,7 +146,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                 aria-label={`Delete ${stateVar.label}`}
                 title={refCounts[stateVar.id] ? `Referenced by ${refCounts[stateVar.id]} condition(s)` : 'Delete variable'}
                 onClick={() => handleDelete(stateVar)}
-                className="mt-0.5 text-ink-disabled opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+                className="hover-action tap-target hit-44 mt-0.5 rounded-md p-1 text-ink-disabled hover:text-danger"
               >
                 <X size={12} aria-hidden />
               </button>

@@ -62,13 +62,13 @@ function NoteEditor({
       />
       <ConditionBuilder condition={condition} states={states} onChange={setCondition} />
       <div className="flex justify-end gap-1.5">
-        <button type="button" onClick={onCancel} className="rounded-md px-2 py-1 text-[11px] text-ink-muted hover:text-ink-hover">
+        <button type="button" onClick={onCancel} className="rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover">
           Cancel
         </button>
         <button
           type="button"
           onClick={confirm}
-          className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${text.trim() ? 'bg-primary hover:bg-primary-hover' : 'cursor-not-allowed bg-surface-disabled'} text-ink-inverse`}
+          className={`rounded-md px-2.5 py-1 text-11 font-medium ${text.trim() ? 'bg-primary hover:bg-primary-hover' : 'cursor-not-allowed bg-surface-disabled'} text-ink-inverse`}
         >
           {confirmLabel}
         </button>
@@ -137,7 +137,7 @@ export function ScenarioPanel({
                 <button
                   type="button"
                   onClick={saveTitle}
-                  className="shrink-0 rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-ink-inverse hover:bg-primary-hover"
+                  className="shrink-0 rounded-md bg-primary px-2 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
                 >
                   Save
                 </button>
@@ -145,7 +145,7 @@ export function ScenarioPanel({
                   type="button"
                   onClick={() => setEditingTitle(false)}
                   aria-label="Cancel editing title"
-                  className="shrink-0 px-1 text-ink-subtle hover:text-ink-hover"
+                  className="tap-target hit-44 shrink-0 rounded-md px-1 text-ink-subtle hover:text-ink-hover"
                 >
                   <X size={12} aria-hidden />
                 </button>
@@ -161,7 +161,7 @@ export function ScenarioPanel({
                     setTitleDraft(definition.title)
                     setEditingTitle(true)
                   }}
-                  className="shrink-0 text-ink-faint opacity-0 transition-opacity hover:text-ink-hover group-hover:opacity-100"
+                  className="hover-action tap-target hit-44 shrink-0 rounded-md p-1 text-ink-faint hover:text-ink-hover"
                 >
                   <Pencil size={11} aria-hidden />
                 </button>
@@ -172,13 +172,13 @@ export function ScenarioPanel({
             type="button"
             onClick={onReset}
             title="Reset all edits and state values back to the scenario"
-            className="flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-danger-strong hover:text-danger-soft"
+            className="flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-danger-strong hover:text-danger-soft"
           >
             <RotateCcw size={12} /> Reset
           </button>
           {collapse && <PanelCollapseButton collapse={collapse} />}
         </div>
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
+        <div className="text-10 font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
       </header>
 
       {/* Scenario description */}
@@ -196,14 +196,14 @@ export function ScenarioPanel({
               <button
                 type="button"
                 onClick={() => setEditingDesc(false)}
-                className="rounded-md px-2 py-1 text-[11px] text-ink-muted hover:text-ink-hover"
+                className="rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={saveDescription}
-                className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-ink-inverse hover:bg-primary-hover"
+                className="rounded-md bg-primary px-2.5 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
               >
                 Save
               </button>
@@ -211,7 +211,7 @@ export function ScenarioPanel({
           </div>
         ) : (
           <div className="group relative">
-            <p className="text-[11px] leading-relaxed text-ink-muted">{definition.description}</p>
+            <p className="text-11 leading-relaxed text-ink-muted">{definition.description}</p>
             <button
               type="button"
               title="Edit description"
@@ -220,7 +220,7 @@ export function ScenarioPanel({
                 setDescDraft(definition.description)
                 setEditingDesc(true)
               }}
-              className="absolute right-0 top-0 text-ink-faint opacity-0 transition-opacity hover:text-ink-hover group-hover:opacity-100"
+              className="hover-action tap-target hit-44 absolute right-0 top-0 rounded-md p-1 text-ink-faint hover:text-ink-hover"
             >
               <Pencil size={11} aria-hidden />
             </button>
@@ -247,7 +247,7 @@ export function ScenarioPanel({
           <button
             type="button"
             onClick={() => setAddingNote(true)}
-            className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-[10px] text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+            className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
           >
             <Plus size={11} /> Add note
           </button>
@@ -289,7 +289,7 @@ export function ScenarioPanel({
               return (
                 <div
                   key={note.id}
-                  className={`group/note relative rounded-md border px-2 py-1.5 text-[11px] leading-relaxed ${
+                  className={`group/note relative rounded-md border px-2 py-1.5 text-11 leading-relaxed ${
                     isLatest
                       ? 'border-primary-shade bg-primary-deep/50 text-accent-soft'
                       : isPassed
@@ -305,7 +305,7 @@ export function ScenarioPanel({
                       title="Edit note"
                       aria-label="Edit note"
                       onClick={() => setEditingNoteId(note.id)}
-                      className="p-0.5 text-ink-subtle hover:text-ink-hover"
+                      className="tap-target hit-44 rounded-md p-1 text-ink-subtle hover:text-ink-hover"
                     >
                       <Pencil size={10} aria-hidden />
                     </button>
@@ -314,7 +314,7 @@ export function ScenarioPanel({
                       title="Delete note"
                       aria-label="Delete note"
                       onClick={() => onDeleteNote(note.id)}
-                      className="p-0.5 text-ink-subtle hover:text-danger"
+                      className="tap-target hit-44 rounded-md p-1 text-ink-subtle hover:text-danger"
                     >
                       <X size={10} aria-hidden />
                     </button>
@@ -324,13 +324,13 @@ export function ScenarioPanel({
             })}
 
             {definition.notes.length === 0 && !addingNote && (
-              <p className="text-[11px] text-ink-faint">No notes yet. Add one to explain a state change.</p>
+              <p className="text-11 text-ink-faint">No notes yet. Add one to explain a state change.</p>
             )}
           </div>
         </div>
 
         {next && !addingNote && (
-          <div className="mt-2 text-[10px] italic leading-relaxed text-ink-faint">Next: {next.text}</div>
+          <div className="mt-2 text-10 italic leading-relaxed text-ink-faint">Next: {next.text}</div>
         )}
       </CollapsibleSection>
     </div>

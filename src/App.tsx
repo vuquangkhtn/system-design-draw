@@ -380,13 +380,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       <aside aria-label="Components palette" className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
         <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-line bg-surface/40 p-4">
           <header className="flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
+            <div className="text-10 font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
             <button
               type="button"
               onClick={() => setLeftOpen(false)}
               title="Collapse panel"
               aria-label="Collapse panel"
-              className="text-ink-subtle hover:text-ink-hover"
+              className="tap-target hit-44 rounded-md p-1 text-ink-subtle hover:text-ink-hover"
             >
               <PanelLeftClose size={13} />
             </button>
@@ -429,7 +429,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
                 onClick={() => setLeftOpen(true)}
                 title="Expand panel"
                 aria-label="Expand panel"
-                className={floatButtonClass}
+                className={`${floatButtonClass} hit-44`}
               >
                 <PanelLeftOpen size={13} />
               </button>
@@ -443,7 +443,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
                 onClick={openRightPanel}
                 aria-label="Open right panel"
                 title="Open right panel"
-                className={`${floatButtonClass} relative after:absolute after:-inset-2 after:content-['']`}
+                className={`${floatButtonClass} hit-44`}
               >
                 <PanelRightOpen size={13} />
               </button>

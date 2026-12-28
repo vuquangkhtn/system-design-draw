@@ -94,7 +94,7 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
     <div className="rounded-lg border border-line-strong bg-surface p-3 text-xs">
       <div className="mb-2 flex items-center justify-between">
         <span className="font-medium text-ink">New state variable</span>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-ink-subtle hover:text-ink-hover">
+        <button type="button" onClick={onClose} aria-label="Close" className="tap-target hit-44 rounded-md p-1 text-ink-subtle hover:text-ink-hover">
           <X size={13} aria-hidden />
         </button>
       </div>
@@ -165,7 +165,7 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
             </label>
           </div>
           <label className="flex items-center gap-2 text-ink-muted">
-            <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} />
+            <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} className="size-6" />
             Log scale (for growth metrics like users/rps)
           </label>
         </div>

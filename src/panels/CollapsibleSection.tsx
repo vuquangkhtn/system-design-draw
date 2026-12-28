@@ -21,14 +21,14 @@ export function CollapsibleSection({ title, defaultOpen = true, actions, fill = 
   return (
     <section className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>
       <div className="mb-2 flex items-center justify-between gap-1">
-        <h2 className="flex min-w-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-widest">
+        <h2 className="flex min-w-0 items-center gap-1 text-10 font-semibold uppercase tracking-widest">
           <button
             type="button"
             id={toggleId}
             aria-expanded={open}
             aria-controls={regionId}
             onClick={() => setOpen((o) => !o)}
-            className="flex items-center gap-1 text-ink-subtle transition-colors hover:text-ink-hover"
+            className="tap-target flex items-center gap-1 rounded-md px-1 text-ink-subtle transition-colors hover:text-ink-hover"
             title={open ? 'Collapse section' : 'Expand section'}
           >
             <ChevronDown size={11} aria-hidden className={`transition-transform ${open ? '' : '-rotate-90'}`} />

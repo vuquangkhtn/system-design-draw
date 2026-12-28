@@ -10,6 +10,12 @@
    ========================================================================== */
 
 @theme inline {
+  /* rem-based type scale (ticket #11): px-equivalent names, rem values, so
+     browser text-size settings and page zoom scale the whole UI. */
+  --text-9: 0.5625rem; /* 9px */
+  --text-10: 0.625rem; /* 10px */
+  --text-11: 0.6875rem; /* 11px */
+  --text-13: 0.8125rem; /* 13px */
   /* canvas */
   --color-canvas: var(--canvas);
   --color-canvas-dot: var(--canvas-dot);
@@ -148,6 +154,52 @@ body,
   outline-offset: 2px;
 }
 
+/* ---------- Hover-independent actions & touch targets (ticket #11) ----------
+   Controls that used to appear only on mouse hover show on keyboard focus
+   too, and always on devices without hover (finger/pen). Hit areas grow to
+   the touch-friendly minimums without changing the visuals. */
+
+/* Revealed by .group hover, own keyboard focus, or hover: none devices. */
+.hover-action {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.group:hover .hover-action,
+.hover-action:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .hover-action {
+    opacity: 1;
+  }
+}
+
+/* Every interactive control is at least 24×24 CSS px — 44×44 without hover. */
+.tap-target {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+@media (hover: none) {
+  .tap-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Invisible halo that widens a small control's hit area past 44px. */
+.hit-44 {
+  position: relative;
+}
+
+.hit-44::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
 body {
   margin: 0;
   background: var(--canvas);
@@ -202,10 +254,31 @@ body {
 }
 
 .sys-handle {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+}
+
+/* The visible handle dot, centred in the enlarged hit box. */
+.sys-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 8px;
   height: 8px;
+  border-radius: 9999px;
   background: var(--surface);
   border: 1.5px solid var(--line-hover);
+  box-sizing: border-box;
+}
+
+@media (hover: none) {
+  .sys-handle {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* Region nodes: container (dashed fieldset legend) & main-group (title bar + tint).
@@ -252,7 +325,7 @@ body {
   border-radius: 9999px;
   background: var(--canvas);
   color: var(--node-accent);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -268,28 +341,39 @@ body {
   padding: 0 10px 0 12px;
   background: color-mix(in srgb, var(--node-accent) 26%, transparent);
   color: var(--node-accent);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .sys-region-add {
   margin-left: auto;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   flex: none;
   border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--canvas) 50%, transparent);
-  background: color-mix(in srgb, var(--canvas) 55%, transparent);
+  border: none;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.sys-region-add:hover {
+/* The visible circle, centred in the enlarged hit box. */
+.sys-region-add::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--canvas) 50%, transparent);
+  background: color-mix(in srgb, var(--canvas) 55%, transparent);
+}
+
+.sys-region-add:hover::before {
   background: color-mix(in srgb, var(--canvas) 85%, transparent);
 }
 
@@ -302,24 +386,45 @@ body {
 
 .sys-edge-plus {
   pointer-events: auto;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--edge-color) 33%, transparent);
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border: none;
+  background: transparent;
   color: var(--edge-color);
   cursor: pointer;
   opacity: 0.45;
   transition: opacity 0.15s, transform 0.15s;
 }
 
+/* The visible circle, centred in the enlarged hit box. */
+.sys-edge-plus::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--edge-color) 33%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
 .sys-edge-plus:hover,
-.sys-edge-plus.is-active {
+.sys-edge-plus.is-active,
+.sys-edge-plus:focus-visible {
   opacity: 1;
   transform: scale(1.15);
+}
+
+@media (hover: none) {
+  .sys-edge-plus {
+    opacity: 1;
+  }
 }
 
 /* Controls widget */
@@ -380,8 +485,8 @@ body {
 
 .sys-slider::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background: var(--accent);
   border: 2px solid var(--primary-shade);
@@ -389,8 +494,8 @@ body {
 }
 
 .sys-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background: var(--accent);
   border: 2px solid var(--primary-shade);

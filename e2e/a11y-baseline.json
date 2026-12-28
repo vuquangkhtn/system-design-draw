@@ -10,16 +10,15 @@
           "div[data-id=\"db\"] > .sys-node > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.truncate",
           "#_r_2_",
           "#_r_4_",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(1)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(2)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(3)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(4)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(1)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(2)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(3)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(4)",
           "#_r_6_",
           ".group\\/note.border-line\\/60.bg-transparent:nth-child(1)",
           ".group\\/note.border-line\\/60.bg-transparent:nth-child(2)",
           ".group\\/note.border-line\\/60.bg-transparent:nth-child(3)",
-          ".group\\/note.border-line\\/60.bg-transparent:nth-child(4)",
-          ".group\\/note.border-line\\/60.bg-transparent:nth-child(5)"
+          ".group\\/note.border-line\\/60.bg-transparent:nth-child(4)"
         ]
       }
     ],
@@ -30,14 +29,14 @@
         "nodes": [
           "#_r_0_",
           ".leading-relaxed",
-          ".sys-node.selected > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.text-\\[11px\\]",
-          "div[data-id=\"db\"] > .sys-node > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.text-\\[11px\\]",
-          ".space-y-2\\.5 > label:nth-child(1) > .tracking-wide.uppercase.text-\\[10px\\]",
-          ".grid.grid-cols-2.gap-2 > label:nth-child(1) > .tracking-wide.uppercase.text-\\[10px\\]",
-          "label:nth-child(2) > .tracking-wide.uppercase.text-\\[10px\\]",
-          "label:nth-child(3) > .tracking-wide.uppercase.text-\\[10px\\]",
-          "label:nth-child(4) > .tracking-wide.uppercase.text-\\[10px\\]",
-          ".mb-1\\.5.justify-between.items-center > .tracking-wide.uppercase.text-\\[10px\\]",
+          ".sys-node.selected > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.text-11",
+          "div[data-id=\"db\"] > .sys-node > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.text-11",
+          ".space-y-2\\.5 > label:nth-child(1) > .tracking-wide.uppercase.text-10",
+          ".grid.grid-cols-2.gap-2 > label:nth-child(1) > .tracking-wide.uppercase.text-10",
+          "label:nth-child(2) > .tracking-wide.uppercase.text-10",
+          "label:nth-child(3) > .tracking-wide.uppercase.text-10",
+          "label:nth-child(4) > .tracking-wide.uppercase.text-10",
+          ".mb-1\\.5.justify-between.items-center > .tracking-wide.uppercase.text-10",
           ".bg-canvas\\/60 > p",
           ".space-y-2\\.5 > p"
         ]
@@ -53,15 +52,14 @@
           "div[data-id=\"db\"] > .sys-node > .gap-2\\.5.px-3.py-2\\.5 > .flex-1.min-w-0 > .leading-tight.text-ink-subtle.truncate",
           "#_r_2_",
           "#_r_4_",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(1)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(2)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(3)",
-          ".-translate-x-1\\/2.text-\\[9px\\].leading-none:nth-child(4)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(1)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(2)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(3)",
+          ".-translate-x-1\\/2.text-9.leading-none:nth-child(4)",
           "#_r_6_",
           ".tracking-wide",
           ".bg-canvas\\/60 > p",
-          ".group\\/note.border-line\\/60.bg-transparent:nth-child(2)",
-          ".group\\/note.border-line\\/60.bg-transparent:nth-child(3)"
+          ".group\\/note.border-line\\/60.bg-transparent:nth-child(2)"
         ]
       }
     ]
