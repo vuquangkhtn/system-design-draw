@@ -374,7 +374,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   return (
     <div className="flex h-full">
       {/* Left panel: controls / palette / properties */}
-      <aside className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
+      <aside aria-label="Components palette" className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
         <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-line bg-surface/40 p-4">
           <header className="flex items-center justify-between">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
@@ -382,6 +382,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               type="button"
               onClick={() => setLeftOpen(false)}
               title="Collapse panel"
+              aria-label="Collapse panel"
               className="text-ink-subtle hover:text-ink-hover"
             >
               <PanelLeftClose size={13} />
@@ -393,7 +394,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       </aside>
 
       {/* Canvas */}
-      <main className="relative min-w-0 flex-1">
+      <main aria-label="Diagram canvas" className="relative min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -422,7 +423,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           />
           <Panel position="top-left">
             {!leftOpen && (
-              <button type="button" onClick={() => setLeftOpen(true)} title="Expand panel" className={floatButtonClass}>
+              <button
+                type="button"
+                onClick={() => setLeftOpen(true)}
+                title="Expand panel"
+                aria-label="Expand panel"
+                className={floatButtonClass}
+              >
                 <PanelLeftOpen size={13} />
               </button>
             )}
@@ -450,6 +457,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           because `transition-all` also transitions `visibility` (flips at the end
           when hiding, immediately when showing) — do not narrow to transition-[width]. */}
       <aside
+        aria-label="Scenario and properties"
         className={`h-full shrink-0 overflow-hidden bg-surface/40 transition-all duration-300 ${
           rightOpen ? 'w-80 border-l border-line' : 'invisible w-0'
         }`}

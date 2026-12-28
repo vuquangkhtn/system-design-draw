@@ -79,4 +79,12 @@ describe('ScenarioPanel', () => {
     await user.click(screen.getByRole('button', { name: /reset/i }))
     expect(onReset).toHaveBeenCalledTimes(1)
   })
+
+  it('names the icon-only hover actions so they work without hover', () => {
+    renderPanel()
+    expect(screen.getByRole('button', { name: 'Edit title' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit description' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete note' })).toBeInTheDocument()
+  })
 })

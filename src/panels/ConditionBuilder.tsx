@@ -86,7 +86,7 @@ export function ConditionBuilder({
                 value={clause.var}
                 onChange={(e) => varChanged(index, e.target.value)}
                 className={`${inputClass} flex-1 min-w-0`}
-                title="State variable"
+                aria-label="State variable"
               >
                 <option value="" disabled>
                   variable…
@@ -101,7 +101,7 @@ export function ConditionBuilder({
                 value={clause.op}
                 onChange={(e) => patchClause(index, { op: e.target.value as CompareOp })}
                 className={`${inputClass} w-14 shrink-0`}
-                title="Operator"
+                aria-label="Operator"
               >
                 {(stateVar ? opsFor(clause.var) : EQUALITY_OPS).map((op) => (
                   <option key={op} value={op}>
@@ -145,6 +145,7 @@ export function ConditionBuilder({
                 onClick={() => commit(clauses.filter((_, i) => i !== index))}
                 className="shrink-0 px-0.5 text-ink-faint hover:text-danger"
                 title="Remove condition"
+                aria-label="Remove condition"
               >
                 ×
               </button>

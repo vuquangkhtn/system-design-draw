@@ -144,9 +144,10 @@ export function ScenarioPanel({
                 <button
                   type="button"
                   onClick={() => setEditingTitle(false)}
+                  aria-label="Cancel editing title"
                   className="shrink-0 px-1 text-ink-subtle hover:text-ink-hover"
                 >
-                  <X size={12} />
+                  <X size={12} aria-hidden />
                 </button>
               </>
             ) : (
@@ -155,13 +156,14 @@ export function ScenarioPanel({
                 <button
                   type="button"
                   title="Edit title"
+                  aria-label="Edit title"
                   onClick={() => {
                     setTitleDraft(definition.title)
                     setEditingTitle(true)
                   }}
                   className="shrink-0 text-ink-faint opacity-0 transition-opacity hover:text-ink-hover group-hover:opacity-100"
                 >
-                  <Pencil size={11} />
+                  <Pencil size={11} aria-hidden />
                 </button>
               </>
             )}
@@ -213,13 +215,14 @@ export function ScenarioPanel({
             <button
               type="button"
               title="Edit description"
+              aria-label="Edit description"
               onClick={() => {
                 setDescDraft(definition.description)
                 setEditingDesc(true)
               }}
               className="absolute right-0 top-0 text-ink-faint opacity-0 transition-opacity hover:text-ink-hover group-hover:opacity-100"
             >
-              <Pencil size={11} />
+              <Pencil size={11} aria-hidden />
             </button>
           </div>
         )}
@@ -300,18 +303,20 @@ export function ScenarioPanel({
                     <button
                       type="button"
                       title="Edit note"
+                      aria-label="Edit note"
                       onClick={() => setEditingNoteId(note.id)}
                       className="p-0.5 text-ink-subtle hover:text-ink-hover"
                     >
-                      <Pencil size={10} />
+                      <Pencil size={10} aria-hidden />
                     </button>
                     <button
                       type="button"
                       title="Delete note"
+                      aria-label="Delete note"
                       onClick={() => onDeleteNote(note.id)}
                       className="p-0.5 text-ink-subtle hover:text-danger"
                     >
-                      <X size={10} />
+                      <X size={10} aria-hidden />
                     </button>
                   </span>
                 </div>

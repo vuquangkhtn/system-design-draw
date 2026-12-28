@@ -43,6 +43,7 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
       <input
         type="range"
         className="sys-slider w-full"
+        aria-label={stateVar.label}
         {...sliderProps}
         value={sliderValue}
         onChange={(e) =>
@@ -142,11 +143,12 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
               </div>
               <button
                 type="button"
+                aria-label={`Delete ${stateVar.label}`}
                 title={refCounts[stateVar.id] ? `Referenced by ${refCounts[stateVar.id]} condition(s)` : 'Delete variable'}
                 onClick={() => handleDelete(stateVar)}
                 className="mt-0.5 text-ink-disabled opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
               >
-                <X size={12} />
+                <X size={12} aria-hidden />
               </button>
             </div>
           </div>

@@ -29,7 +29,7 @@ export function PropertiesPanel({
   return (
     <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-accent">Properties</div>
+        <h2 className="text-[10px] font-semibold uppercase tracking-widest text-accent">Properties</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"

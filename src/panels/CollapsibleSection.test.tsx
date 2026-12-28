@@ -72,4 +72,30 @@ describe('CollapsibleSection', () => {
     // The wrapper stops propagation, so the section must stay collapsed.
     expect(screen.queryByText('content')).not.toBeInTheDocument()
   })
+
+  it('exposes the expanded state and names the region it controls', async () => {
+    const user = userEvent.setup()
+    render(
+      <CollapsibleSection title="Notes">
+        <p>content</p>
+      </CollapsibleSection>,
+    )
+    const toggle = screen.getByRole('button', { name: 'Notes' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const region = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(region).not.toBeNull()
+    expect(region).toHaveAccessibleName('Notes')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('renders the section title as a heading', () => {
+    render(
+      <CollapsibleSection title="Notes">
+        <p>content</p>
+      </CollapsibleSection>,
+    )
+    expect(screen.getByRole('heading', { name: 'Notes' })).toBeInTheDocument()
+  })
 })
