@@ -198,22 +198,23 @@ export function computeLayout(nodes: Component[], edges: EdgeDef[]): LayoutResul
     .filter((e) => e.source !== e.target)
   const topPositions = runDagre(topItems, topEdges)
 
-  // 4. resolve absolute positions
+  // 4. resolve absolute positions — depth order: top level -> group children
+  //    (incl. nested containers) -> container children
   for (const node of topLevel) {
     positions.set(node.id, topPositions.get(node.id) ?? { x: 0, y: 0 })
-  }
-  for (const [containerId, rel] of containerRel) {
-    const containerPos = positions.get(containerId)
-    if (!containerPos) continue
-    for (const [childId, childPos] of rel) {
-      positions.set(childId, { x: containerPos.x + childPos.x, y: containerPos.y + childPos.y })
-    }
   }
   for (const [groupId, rel] of groupRel) {
     const groupPos = positions.get(groupId)
     if (!groupPos) continue
     for (const [childId, childPos] of rel) {
       positions.set(childId, { x: groupPos.x + childPos.x, y: groupPos.y + childPos.y })
+    }
+  }
+  for (const [containerId, rel] of containerRel) {
+    const containerPos = positions.get(containerId)
+    if (!containerPos) continue
+    for (const [childId, childPos] of rel) {
+      positions.set(childId, { x: containerPos.x + childPos.x, y: containerPos.y + childPos.y })
     }
   }
 

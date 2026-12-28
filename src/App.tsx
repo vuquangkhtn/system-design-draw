@@ -15,7 +15,7 @@ import {
   type EdgeTypes,
   type NodeTypes,
 } from '@xyflow/react'
-import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
@@ -52,7 +52,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const [selection, setSelection] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null)
   const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>({})
   const [leftOpen, setLeftOpen] = useState(true)
-  const [rightOpen, setRightOpen] = useState(true)
 
   const effectiveDefinition = useMemo(() => applyDefinitionOverlay(definition, overlay), [definition, overlay])
   const built = useMemo(() => buildGraph(effectiveDefinition, overlay, state), [effectiveDefinition, overlay, state])
@@ -207,6 +206,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     setSelection(se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null)
   }, [])
 
+  // Close button on the properties panel: clear RF selection so the scenario
+  // panel slides back in.
+  const clearSelection = useCallback(() => {
+    setNodes((current) => current.map((n) => (n.selected ? { ...n, selected: false } : n)))
+    setEdges((current) => current.map((e) => (e.selected ? { ...e, selected: false } : e)))
+    setSelection(null)
+  }, [setNodes, setEdges])
+
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
@@ -350,14 +357,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           />
 
           <PalettePanel />
-
-          <PropertiesPanel
-            selection={selection}
-            editable={editable}
-            states={built.states}
-            parentCandidates={parentCandidates}
-            onSave={savePatch}
-          />
         </div>
       </aside>
 
@@ -396,30 +395,33 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               </button>
             )}
           </Panel>
-          <Panel position="top-right">
-            {!rightOpen && (
-              <button type="button" onClick={() => setRightOpen(true)} title="Expand panel" className={floatButtonClass}>
-                <PanelRightOpen size={13} />
-              </button>
-            )}
-          </Panel>
         </ReactFlow>
       </main>
 
-      {/* Right panel: scenario (editable) */}
-      <aside className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${rightOpen ? 'w-80' : 'w-0'}`}>
-        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-l border-zinc-800 bg-zinc-900/40 p-4">
-          <ScenarioPanel
-            definition={effectiveDefinition}
-            state={state}
-            states={built.states}
-            onUpdateDefinition={updateDefinition}
-            onAddNote={addNote}
-            onUpdateNote={updateNote}
-            onDeleteNote={deleteNote}
-            onReset={resetAll}
-            onCollapse={() => setRightOpen(false)}
-          />
+      {/* Right panel: properties while a node/edge is selected, scenario otherwise */}
+      <aside className="h-full w-80 shrink-0 overflow-hidden border-l border-zinc-800 bg-zinc-900/40">
+        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto p-4">
+          {selection !== null ? (
+            <PropertiesPanel
+              selection={selection}
+              editable={editable}
+              states={built.states}
+              parentCandidates={parentCandidates}
+              onSave={savePatch}
+              onDeselect={clearSelection}
+            />
+          ) : (
+            <ScenarioPanel
+              definition={effectiveDefinition}
+              state={state}
+              states={built.states}
+              onUpdateDefinition={updateDefinition}
+              onAddNote={addNote}
+              onUpdateNote={updateNote}
+              onDeleteNote={deleteNote}
+              onReset={resetAll}
+            />
+          )}
         </div>
       </aside>
     </div>

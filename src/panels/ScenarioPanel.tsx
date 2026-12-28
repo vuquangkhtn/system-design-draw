@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PanelRightClose, Pencil, Plus, RotateCcw, X } from 'lucide-react'
+import { Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import type { Condition, DiagramDefinition, Note, StateVar } from '../types'
 import { evaluateCondition, type StateValues } from '../lib/evaluate'
 import { CollapsibleSection } from './CollapsibleSection'
@@ -14,7 +14,6 @@ interface Props {
   onUpdateNote: (id: string, patch: Partial<Note>) => void
   onDeleteNote: (id: string) => void
   onReset: () => void
-  onCollapse: () => void
 }
 
 interface NoteDraft {
@@ -78,7 +77,6 @@ export function ScenarioPanel({
   onUpdateNote,
   onDeleteNote,
   onReset,
-  onCollapse,
 }: Props) {
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
@@ -105,18 +103,10 @@ export function ScenarioPanel({
 
   return (
     <div className="flex h-full flex-col gap-4">
-      {/* Panel header: collapse + title (editable) + reset */}
+      {/* Panel header: title (editable) + reset */}
       <header>
         <div className="flex items-center justify-between gap-1.5">
           <div className="group flex min-w-0 flex-1 items-center gap-1">
-            <button
-              type="button"
-              onClick={onCollapse}
-              title="Collapse panel"
-              className="shrink-0 text-zinc-500 hover:text-zinc-300"
-            >
-              <PanelRightClose size={13} />
-            </button>
             {editingTitle ? (
               <>
                 <input

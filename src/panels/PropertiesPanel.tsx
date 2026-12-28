@@ -1,7 +1,7 @@
+import { X } from 'lucide-react'
 import type { Component, EdgeDef } from '../types'
 import { NODE_META, NODE_TYPE_LIST } from '../nodes/SystemNode'
 import { DOMAIN_COLORS } from '../nodes/edges'
-import { CollapsibleSection } from './CollapsibleSection'
 import { ConditionBuilder, inputClass, labelClass } from './ConditionBuilder'
 
 interface Props {
@@ -11,19 +11,30 @@ interface Props {
   /** Valid region candidates for the "Parent" dropdown of the selected node. */
   parentCandidates: { id: string; label: string }[]
   onSave: (id: string, patch: Partial<Component> & Partial<EdgeDef>) => void
+  onDeselect: () => void
 }
 
-export function PropertiesPanel({ selection, editable, states, parentCandidates, onSave }: Props) {
+export function PropertiesPanel({ selection, editable, states, parentCandidates, onSave, onDeselect }: Props) {
   return (
-    <CollapsibleSection title="Properties">
+    <div className="flex h-full flex-col gap-4">
+      <header className="flex items-center justify-between">
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Properties</div>
+        <button
+          type="button"
+          onClick={onDeselect}
+          title="Close — back to scenario"
+          className="flex items-center gap-1 rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-200"
+        >
+          <X size={12} /> Close
+        </button>
+      </header>
+
       {!selection || !editable ? (
-        <p className="text-[11px] text-zinc-600">
-          Select a node or edge to edit it — or click the “+” on an edge to insert a component mid-flow.
-        </p>
+        <p className="text-[11px] text-zinc-600">Nothing selected.</p>
       ) : (
         <PanelBody editable={editable} states={states} parentCandidates={parentCandidates} onSave={onSave} />
       )}
-    </CollapsibleSection>
+    </div>
   )
 }
 
