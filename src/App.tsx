@@ -22,7 +22,6 @@ import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
 import { PalettePanel, DRAG_TYPE } from './panels/PalettePanel'
-import { ControlsPanel } from './panels/ControlsPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
 import { urlShortener } from './scenarios/url-shortener'
@@ -87,6 +86,27 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     }))
   }, [])
 
+  // position === null: let dagre place the node (e.g. "+" inside a group).
+  const addComponent = useCallback(
+    (type: NodeType, position: { x: number; y: number } | null, parentId?: string) => {
+      const id = `c-${uid()}`
+      setOverlay((current) => ({
+        ...current,
+        addedComponents: [
+          ...current.addedComponents,
+          { id, type, label: NODE_META[type].label, parentId, manual: true },
+        ],
+      }))
+      if (position) setManualPositions((current) => ({ ...current, [id]: position }))
+    },
+    [],
+  )
+
+  const handleAddChild = useCallback(
+    (parentId: string) => addComponent('service', null, parentId),
+    [addComponent],
+  )
+
   // Sync derived graph into React Flow. Relayout (dagre, cluster-aware) when the
   // visible node set or nesting changes; otherwise keep positions and refresh data.
   useEffect(() => {
@@ -106,7 +126,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         return {
           id: c.id,
           type: 'system' as const,
-          data: c,
+          data: { ...c, onAddChild: handleAddChild },
           position: manualPositions[c.id] ?? relative,
           parentId: c.parentId,
           extent: c.parentId ? ('parent' as const) : undefined,
@@ -117,7 +137,9 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     } else {
       nextNodes = built.nodes.map((c) => {
         const current = nodesRef.current.find((n) => n.id === c.id)
-        return current ? { ...current, data: c } : { id: c.id, type: 'system' as const, data: c, position: { x: 0, y: 0 } }
+        return current
+          ? { ...current, data: { ...c, onAddChild: handleAddChild } }
+          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild }, position: { x: 0, y: 0 } }
       })
     }
     setNodes(nextNodes)
@@ -137,7 +159,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       }),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [built, manualPositions, handleInsertEdge, fitView, setNodes, setEdges])
+  }, [built, manualPositions, handleInsertEdge, handleAddChild, fitView, setNodes, setEdges])
 
   const savePatch = useCallback((id: string, patch: Partial<Component> & Partial<EdgeDef>) => {
     setOverlay((current) => ({
@@ -157,18 +179,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       const { [id]: _removed, ...rest } = current
       return rest
     })
-  }, [])
-
-  const addComponent = useCallback((type: NodeType, position: { x: number; y: number }, parentId?: string) => {
-    const id = `c-${uid()}`
-    setOverlay((current) => ({
-      ...current,
-      addedComponents: [
-        ...current.addedComponents,
-        { id, type, label: NODE_META[type].label, parentId, manual: true },
-      ],
-    }))
-    setManualPositions((current) => ({ ...current, [id]: position }))
   }, [])
 
   const onConnect = useCallback((connection: Connection) => {
@@ -347,15 +357,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
             </button>
           </header>
 
-          <ControlsPanel
-            states={built.states}
-            values={state}
-            refCounts={refCounts}
-            onChange={(id, value) => setState((current) => ({ ...current, [id]: value }))}
-            onAdd={addStateVar}
-            onDelete={deleteStateVar}
-          />
-
           <PalettePanel />
         </div>
       </aside>
@@ -415,6 +416,11 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               definition={effectiveDefinition}
               state={state}
               states={built.states}
+              values={state}
+              refCounts={refCounts}
+              onChange={(id, value) => setState((current) => ({ ...current, [id]: value }))}
+              onAddState={addStateVar}
+              onDeleteState={deleteStateVar}
               onUpdateDefinition={updateDefinition}
               onAddNote={addNote}
               onUpdateNote={updateNote}

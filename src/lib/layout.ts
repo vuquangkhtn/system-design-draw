@@ -8,7 +8,7 @@ export const NODE_HEIGHT = 64
 // Padding around children inside region nodes (extra top space for the label).
 const REGION_PAD = {
   container: { top: 38, right: 26, bottom: 26, left: 26 },
-  'main-group': { top: 40, right: 30, bottom: 30, left: 30 },
+  'main-group': { top: 56, right: 30, bottom: 30, left: 30 },
 } as const
 
 // Minimum region size when all children are hidden.

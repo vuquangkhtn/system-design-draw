@@ -10,6 +10,7 @@ import {
   HardDrive,
   MessageSquare,
   Network,
+  Plus,
   Search,
   ShieldCheck,
   Shuffle,
@@ -18,7 +19,10 @@ import {
 } from 'lucide-react'
 import { isRegionType, type Component, type NodeType } from '../types'
 
-export type SystemNodeModel = Node<Component, 'system'>
+export type SystemNodeModel = Node<
+  Component & { onAddChild?: (parentId: string) => void },
+  'system'
+>
 
 interface NodeMeta {
   label: string
@@ -53,16 +57,48 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
 
   // Region nodes (container / main-group): sized by the layout, children render inside.
   if (isRegionType(data.type)) {
+    const label = (
+      <>
+        <Icon size={12} />
+        <span className="truncate">{data.label}</span>
+        {data.sublabel && <span className="truncate text-zinc-500">· {data.sublabel}</span>}
+      </>
+    )
+
+    if (data.type === 'main-group') {
+      return (
+        <div
+          className={`sys-region sys-region--main-group${selected ? ' selected' : ''}`}
+          style={{ ['--accent' as string]: meta.accent }}
+        >
+          <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
+          <div className="sys-region-header" style={{ color: meta.accent }}>
+            {label}
+            <button
+              type="button"
+              className="sys-region-add nodrag"
+              title={`Add a service inside ${data.label}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                data.onAddChild?.(data.id)
+              }}
+            >
+              <Plus size={11} />
+            </button>
+          </div>
+          <Handle type="source" position={Position.Bottom} className="sys-handle" isConnectable />
+        </div>
+      )
+    }
+
     return (
       <div
-        className={`sys-region sys-region--${data.type}${selected ? ' selected' : ''}`}
+        className={`sys-region sys-region--container${selected ? ' selected' : ''}`}
         style={{ ['--accent' as string]: meta.accent }}
       >
         <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
-        <div className="sys-region-label" style={{ color: meta.accent }}>
-          <Icon size={12} />
-          <span className="truncate">{data.label}</span>
-          {data.sublabel && <span className="truncate text-zinc-500">· {data.sublabel}</span>}
+        <div className="sys-region-legend" style={{ color: meta.accent }}>
+          {label}
         </div>
         <Handle type="source" position={Position.Bottom} className="sys-handle" isConnectable />
       </div>

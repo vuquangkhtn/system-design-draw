@@ -4,11 +4,17 @@ import type { Condition, DiagramDefinition, Note, StateVar } from '../types'
 import { evaluateCondition, type StateValues } from '../lib/evaluate'
 import { CollapsibleSection } from './CollapsibleSection'
 import { ConditionBuilder, inputClass } from './ConditionBuilder'
+import { ControlsPanel } from './ControlsPanel'
 
 interface Props {
   definition: DiagramDefinition
   state: StateValues
   states: StateVar[]
+  values: StateValues
+  refCounts: Record<string, number>
+  onChange: (id: string, value: number | boolean | string) => void
+  onAddState: (stateVar: StateVar) => void
+  onDeleteState: (id: string, refCount: number) => void
   onUpdateDefinition: (patch: { title?: string; description?: string }) => void
   onAddNote: (draft: { text: string; condition?: Condition }) => void
   onUpdateNote: (id: string, patch: Partial<Note>) => void
@@ -72,6 +78,11 @@ export function ScenarioPanel({
   definition,
   state,
   states,
+  values,
+  refCounts,
+  onChange,
+  onAddState,
+  onDeleteState,
   onUpdateDefinition,
   onAddNote,
   onUpdateNote,
@@ -209,6 +220,16 @@ export function ScenarioPanel({
         )}
       </CollapsibleSection>
 
+      {/* State controls live in the scenario panel, under the description */}
+      <ControlsPanel
+        states={states}
+        values={values}
+        refCounts={refCounts}
+        onChange={onChange}
+        onAdd={onAddState}
+        onDelete={onDeleteState}
+      />
+
       {/* Learning notes with full CRUD */}
       <CollapsibleSection
         title="Notes"
@@ -222,81 +243,83 @@ export function ScenarioPanel({
           </button>
         }
       >
-        <div className="space-y-1.5">
-          {addingNote && (
-            <NoteEditor
-              initial={{ text: '' }}
-              states={states}
-              confirmLabel="Create note"
-              onCancel={() => setAddingNote(false)}
-              onConfirm={(draft) => {
-                onAddNote(draft)
-                setAddingNote(false)
-              }}
-            />
-          )}
+        <div className="sys-scroll max-h-72 overflow-y-auto pr-0.5">
+          <div className="space-y-1.5">
+            {addingNote && (
+              <NoteEditor
+                initial={{ text: '' }}
+                states={states}
+                confirmLabel="Create note"
+                onCancel={() => setAddingNote(false)}
+                onConfirm={(draft) => {
+                  onAddNote(draft)
+                  setAddingNote(false)
+                }}
+              />
+            )}
 
-          {definition.notes.map((note, i) => {
-            const isPassed = passedIndexes.includes(i)
-            const isLatest = i === lastPassedIndex
-            if (editingNoteId === note.id) {
+            {definition.notes.map((note, i) => {
+              const isPassed = passedIndexes.includes(i)
+              const isLatest = i === lastPassedIndex
+              if (editingNoteId === note.id) {
+                return (
+                  <NoteEditor
+                    key={note.id}
+                    initial={{ text: note.text, condition: note.condition }}
+                    states={states}
+                    confirmLabel="Save note"
+                    onCancel={() => setEditingNoteId(null)}
+                    onConfirm={(draft) => {
+                      onUpdateNote(note.id, draft)
+                      setEditingNoteId(null)
+                    }}
+                  />
+                )
+              }
               return (
-                <NoteEditor
+                <div
                   key={note.id}
-                  initial={{ text: note.text, condition: note.condition }}
-                  states={states}
-                  confirmLabel="Save note"
-                  onCancel={() => setEditingNoteId(null)}
-                  onConfirm={(draft) => {
-                    onUpdateNote(note.id, draft)
-                    setEditingNoteId(null)
-                  }}
-                />
+                  className={`group/note relative rounded-md border px-2 py-1.5 text-[11px] leading-relaxed ${
+                    isLatest
+                      ? 'border-sky-900 bg-sky-950/50 text-sky-200'
+                      : isPassed
+                        ? 'border-zinc-800 bg-zinc-900/60 text-zinc-500'
+                        : 'border-zinc-800/60 bg-transparent text-zinc-700'
+                  }`}
+                >
+                  <span className="mr-1">{isLatest ? '💡' : isPassed ? '✓' : '·'}</span>
+                  {note.text}
+                  <span className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/note:opacity-100">
+                    <button
+                      type="button"
+                      title="Edit note"
+                      onClick={() => setEditingNoteId(note.id)}
+                      className="p-0.5 text-zinc-500 hover:text-zinc-200"
+                    >
+                      <Pencil size={10} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Delete note"
+                      onClick={() => onDeleteNote(note.id)}
+                      className="p-0.5 text-zinc-500 hover:text-rose-400"
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                </div>
               )
-            }
-            return (
-              <div
-                key={note.id}
-                className={`group/note relative rounded-md border px-2 py-1.5 text-[11px] leading-relaxed ${
-                  isLatest
-                    ? 'border-sky-900 bg-sky-950/50 text-sky-200'
-                    : isPassed
-                      ? 'border-zinc-800 bg-zinc-900/60 text-zinc-500'
-                      : 'border-zinc-800/60 bg-transparent text-zinc-700'
-                }`}
-              >
-                <span className="mr-1">{isLatest ? '💡' : isPassed ? '✓' : '·'}</span>
-                {note.text}
-                <span className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/note:opacity-100">
-                  <button
-                    type="button"
-                    title="Edit note"
-                    onClick={() => setEditingNoteId(note.id)}
-                    className="p-0.5 text-zinc-500 hover:text-zinc-200"
-                  >
-                    <Pencil size={10} />
-                  </button>
-                  <button
-                    type="button"
-                    title="Delete note"
-                    onClick={() => onDeleteNote(note.id)}
-                    className="p-0.5 text-zinc-500 hover:text-rose-400"
-                  >
-                    <X size={10} />
-                  </button>
-                </span>
-              </div>
-            )
-          })}
+            })}
 
-          {definition.notes.length === 0 && !addingNote && (
-            <p className="text-[11px] text-zinc-600">No notes yet. Add one to explain a state change.</p>
-          )}
-
-          {next && !addingNote && (
-            <div className="text-[10px] italic leading-relaxed text-zinc-600">Next: {next.text}</div>
-          )}
+            {definition.notes.length === 0 && !addingNote && (
+              <p className="text-[11px] text-zinc-600">No notes yet. Add one to explain a state change.</p>
+            )}
+          </div>
         </div>
+
+        {next && !addingNote && (
+          <div className="mt-2 text-[10px] italic leading-relaxed text-zinc-600">Next: {next.text}</div>
+        )}
       </CollapsibleSection>
     </div>
   )
