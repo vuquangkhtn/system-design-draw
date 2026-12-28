@@ -1,41 +1,27 @@
 # System Design Flow
 
-Interactive, **state-driven architecture diagrams** for developers learning system design — built with [React Flow](https://reactflow.dev) + [dagre](https://github.com/dagrejs/dagre).
+Interactive, **state-driven diagrams** — change a value, watch the whole picture redraw itself.
 
-The chart is not a static picture: it is **derived from state**. Drag the *Users* slider from 100 to 1M and the URL-shortener architecture evolves through real scale milestones (Load Balancer → Redis Cache → API Gateway / Rate Limiter / Replicas → sharded DB, cache cluster, Kafka). Tick *Custom Alias* and a Key Generation Service appears.
+**[Try the live demo](https://vuquangkhtn.github.io/system-design-draw/)** — nothing to install, opens right in your browser.
 
-## Features
+![The diagram rebuilding itself as users grow](docs/screenshots/demo.gif)
 
-- **State controls** — number sliders (log scale with threshold ticks), checkboxes, selects. Chart re-renders and re-layouts (dagre) on every state change.
-- **Custom state variables** — "+ Add variable" form creates new sliders/checkboxes/selects usable immediately in conditions.
-- **Conditions** — every node/edge can have a visibility condition (`[Show when] [Users] [>=] [10000]`, AND-composable). Structured objects, never eval'd strings.
-- **Editing** — drag components from the palette onto the canvas, hover an edge and press **+** to insert a component mid-flow, edit label/type/count in the properties panel, connect handles to add edges.
-- **Overlay model** — user edits live in a separate layer on top of the scenario; the graph is always a pure derivation `buildGraph(definition, overlay, state)`. Reset clears the overlay without touching the scenario.
-- **Learning notes** — each scale milestone explains *why* the architecture changes.
+## The idea in 30 seconds
 
-## Run locally
+A diagram here isn't a picture — it's alive. Every scenario comes with its own controls: sliders, switches, dropdowns. Turn a knob and the diagram rebuilds itself, step by step, showing how the system changes as things grow. Little notes pop up along the way to explain why.
 
-```bash
-pnpm install
-pnpm dev
-```
+## The good stuff
 
-## Architecture
+- **States** — sliders, switches and dropdowns that drive the diagram. Some run on a log scale with milestone ticks, so going from "small" to "huge" is one smooth drag.
+- **Scenarios** — each one is a self-contained lesson: a system, its controls, and its notes. The repo ships with one to learn from, and new ones are easy to add.
+- **Diagrams that explain themselves** — notes are attached to states, so each one lights up exactly when it becomes relevant.
+- **Edit anything** — drag boxes in, group them, connect them, rename everything you see. Your edits sit on top of the scenario, so one **Reset** always brings the original back.
+- **Make your own rules** — create new controls on the fly and decide which parts of the diagram appear because of them.
 
-```
-state (controls)     overlay (user edits)
-        └────────────┬────────────┘
-                     ▼
-   buildGraph(definition, overlay, state)   ← pure
-   1. merge states, filter components by showIf
-   2. filter edges (both endpoints must be visible)
-   3. apply overlay updates / deletions
-                     ▼
-   dagre layout (TB)  →  <ReactFlow> render
-```
+## Why not just read an article?
 
-Scenario definitions are plain data in `src/scenarios/` — add a new system design scenario by exporting a `DiagramDefinition`.
+Static diagrams make you memorise the destination. This one walks you through the journey — and lets you poke everything along the way.
 
-## License
+## Run it yourself
 
-MIT
+Everything here is open source (MIT). Grab the repo, install dependencies with pnpm, and start it with pnpm dev — or just use the [live demo](https://vuquangkhtn.github.io/system-design-draw/).
