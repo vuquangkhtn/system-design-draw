@@ -7,7 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm build && playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
@@ -19,11 +23,19 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@rolldown/binding-darwin-arm64": "^1.6.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^26.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

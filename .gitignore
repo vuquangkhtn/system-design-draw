@@ -5,3 +5,6 @@ dist
 
 # ZCode workspace meta
 .zcode/
+# Playwright
+playwright-report
+test-results

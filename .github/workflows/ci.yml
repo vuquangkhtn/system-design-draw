@@ -23,8 +23,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm exec tsc --noEmit
+      - name: Typecheck (app + e2e)
+        run: pnpm typecheck
 
       - name: Build
         run: pnpm exec vite build
+
+      - name: Unit & component tests
+        run: pnpm test
+
+      - name: Install Playwright browsers (WebKit + Chromium, with system deps)
+        run: pnpm exec playwright install --with-deps webkit chromium
+
+      - name: End-to-end tests
+        run: pnpm exec playwright test -c e2e/playwright.config.ts
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
