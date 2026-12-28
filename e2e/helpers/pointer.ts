@@ -40,6 +40,17 @@ import type { Page } from '@playwright/test'
  *   Multi-contact gestures derive no mouse compatibility events (browsers
  *   only emit them for the primary pointer).
  *
+ * Engine notes for the touch path (verified in smoke tests):
+ * - Touch *construction* differs per engine: Chromium exposes `new Touch()`,
+ *   WebKit only the legacy `document.createTouch`/`document.createTouchList`
+ *   (its TouchEvent constructor rejects plain arrays — it wants a TouchList).
+ * - Touch *reactions* bind at mount: d3-zoom registers touchstart/touchmove
+ *   listeners only when the page has touch enabled
+ *   (`navigator.maxTouchPoints || "ontouchstart"` at mount). On desktop
+ *   contexts it never binds — mirroring reality, where desktop browsers
+ *   receive no two-finger input — so run multi-touch gestures on a
+ *   touch-enabled project (webkit-ipad).
+ *
  * Usage:
  *   const box = await page.locator('.react-flow__node', { hasText: 'Client' }).first().boundingBox()
  *   await dispatchStylusTap(page, centerOf(box))
@@ -81,6 +92,9 @@ async function dispatchGesture(page: Page, steps: PointerStep[]): Promise<void> 
           bubbles: true,
           cancelable: true,
           composed: true,
+          // d3-drag/d3-zoom bind their follow-up handlers on `select(event.view)`;
+          // a null view (MouseEventInit default) silently drops them.
+          view: window,
           clientX: x,
           clientY: y,
           screenX: x,
@@ -131,25 +145,46 @@ async function dispatchGesture(page: Page, steps: PointerStep[]): Promise<void> 
 
     // Touch compatibility input is a TouchEvent stream with all still-down
     // fingers in `touches`; d3-zoom's pinch-zoom listens to touchstart/touchmove.
+    // Touch construction is engine-specific: Chromium exposes `new Touch()`,
+    // WebKit only the legacy document.createTouch/createTouchList, and its
+    // TouchEvent constructor rejects plain arrays (needs a real TouchList).
+    const makeTouch = (finger: { x: number; y: number }, id: number, target: Element) => {
+      const Ctor = (window as unknown as { Touch?: typeof Touch }).Touch
+      if (typeof Ctor === 'function') {
+        try {
+          return new Ctor({ identifier: id, target, clientX: finger.x, clientY: finger.y })
+        } catch {
+          /* fall through to the legacy API */
+        }
+      }
+      const doc = document as Document & { createTouch?: (...args: unknown[]) => Touch; createTouchList?: (...args: unknown[]) => TouchList }
+      if (doc.createTouch && doc.createTouchList) {
+        return doc.createTouch(window, target, id, finger.x, finger.y, finger.x, finger.y)
+      }
+      throw new Error('This engine cannot construct synthetic Touch objects — see the convention notes in e2e/helpers/pointer.ts')
+    }
+    const makeTouchList = (list: Touch[]) => {
+      const doc = document as Document & { createTouchList?: (...args: unknown[]) => TouchList }
+      return doc.createTouchList ? doc.createTouchList(...list) : list
+    }
     const activeFingers = new Map<number, { x: number; y: number }>()
     const dispatchTouchStep = (step: (typeof gestureSteps)[number], target: Element) => {
       const { x, y } = step.point
-      if (step.type === 'pointerdown') activeFingers.set(step.pointerId, { x, y })
-      if (step.type === 'pointermove') activeFingers.set(step.pointerId, { x, y })
-      const touchOf = (finger: { x: number; y: number }, id: number) =>
-        new Touch({ identifier: id, target, clientX: finger.x, clientY: finger.y })
+      if (step.type !== 'pointerup') activeFingers.set(step.pointerId, { x, y })
+      const touchOf = (id: number, finger: { x: number; y: number }) => makeTouch(finger, id, target)
       // touchend's `touches` excludes the finger that just lifted.
       const stillDown = [...activeFingers].filter(([id]) => !(step.type === 'pointerup' && id === step.pointerId))
-      const touches = stillDown.map(([id, finger]) => touchOf(finger, id))
+      const touches = makeTouchList(stillDown.map(([id, finger]) => touchOf(id, finger)))
       const type = step.type === 'pointerdown' ? 'touchstart' : step.type === 'pointermove' ? 'touchmove' : 'touchend'
       target.dispatchEvent(
         new TouchEvent(type, {
           bubbles: true,
           cancelable: true,
           composed: true,
-          touches,
-          targetTouches: touches,
-          changedTouches: [touchOf({ x, y }, step.pointerId)],
+          view: window,
+          touches: touches as TouchList,
+          targetTouches: touches as TouchList,
+          changedTouches: makeTouchList([touchOf(step.pointerId, { x, y })]) as TouchList,
         }),
       )
       if (step.type === 'pointerup') {

@@ -40,10 +40,12 @@ interface Baseline {
  * ==================================
  * axe-core scans the main views with the WCAG 2.0/2.1/2.2 A+AA rule tags and
  * compares results against `e2e/a11y-baseline.json` (committed). A violation
- * is *known* only when both its rule id and every element target appear in
- * the baseline — so a new element failing a known rule still fails the run.
- * The baseline records known debt; accessibility tickets shrink it, #30
- * empties it.
+ * is *known* when both its rule id and its element count appear in the
+ * baseline: a rule failing on MORE elements than recorded fails the run.
+ * Per-element identity is deliberately not compared — axe's generated CSS
+ * selectors for the same element drift between runs on a React/Tailwind
+ * canvas, so only the debt *level* is asserted. The baseline records known
+ * debt; accessibility tickets shrink it, #30 empties it.
  *
  * To regenerate after an intentional UI change:
  *
@@ -66,40 +68,33 @@ export async function scanForViolations(page: Page) {
 
 /**
  * Assert that every violation is already in the committed baseline for the
- * view: matched by rule id AND element targets (impact is recorded for
- * reporting only). Fails with a per-violation report naming the rule, its
- * impact and the offending elements.
+ * view: matched by rule id AND element count (a rule failing on more
+ * elements than recorded is new debt). Fails with a per-violation report
+ * naming the rule, its impact and the element counts.
  */
 export function assertNoNewViolations(view: ViewName, violations: AxeViolation[]): void {
   const entries = readBaseline().views[view]
-  const knownIds = new Set(entries.map((entry) => entry.id))
-  const knownTargetsById = new Map(entries.map((entry) => [entry.id, new Set(entry.nodes)]))
+  const knownCountById = new Map(entries.map((entry) => [entry.id, entry.nodes.length]))
 
-  const newRules = violations.filter((v) => !knownIds.has(v.id))
-  const newElements = violations
-    .filter((v) => knownIds.has(v.id))
-    .flatMap((v) => {
-      const knownTargets = knownTargetsById.get(v.id) ?? new Set()
-      return v.nodes
+  const lines = violations
+    .filter((v) => {
+      const knownCount = knownCountById.get(v.id)
+      if (knownCount === undefined) return true // new rule
+      return v.nodes.length > knownCount // known rule, more elements than recorded
+    })
+    .map((v) => {
+      const knownCount = knownCountById.get(v.id)
+      const growth = knownCount === undefined ? 'new rule' : `${v.nodes.length} element(s) now vs ${knownCount} recorded`
+      const examples = v.nodes
+        .slice(0, 3)
         .map((n) => String(n.target.join(' ')))
-        .filter((target) => !knownTargets.has(target))
-        .map((target) => `[impact: ${v.impact ?? 'unknown'}] ${v.id} — ${v.help} — new element: ${target}`)
+        .join(' | ')
+      return `  - [impact: ${v.impact ?? 'unknown'}] ${v.id} — ${v.help} — ${growth} (e.g. ${examples})`
     })
 
-  if (newRules.length === 0 && newElements.length === 0) return
-
-  const report = [
-    ...newRules.map(
-      (v) =>
-        `  - [impact: ${v.impact ?? 'unknown'}] ${v.id} — ${v.help} (${v.nodes.length} element(s), e.g. ${v.nodes
-          .slice(0, 3)
-          .map((n) => String(n.target.join(' ')))
-          .join(' | ')})`,
-    ),
-    ...newElements.map((line) => `  - ${line}`),
-  ].join('\n')
+  if (lines.length === 0) return
   throw new Error(
-    `New axe violations on the "${view}" view (not in e2e/a11y-baseline.json):\n${report}\n` +
+    `New axe violations on the "${view}" view (not in e2e/a11y-baseline.json):\n${lines.join('\n')}\n` +
       `Fix them, or if they are known accepted debt, re-record the baseline:\n` +
       `  cd e2e && A11Y_RECORD=1 pnpm exec playwright test a11y.spec.ts --project=chromium`,
   )

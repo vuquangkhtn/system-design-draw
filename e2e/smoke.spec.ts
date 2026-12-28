@@ -48,7 +48,11 @@ test('synthetic stylus drag moves a Component on the canvas (pointer-event conve
   expect(Math.abs(after.y - before.y)).toBeGreaterThan(40)
 })
 
-test('synthetic two-finger pinch zooms the canvas (pointer-event convention)', async ({ page }) => {
+test('synthetic two-finger pinch zooms the canvas (pointer-event convention)', async ({ page }, testInfo) => {
+  // d3-zoom binds its touch listeners only when the page has touch enabled
+  // at mount — on desktop projects the gesture is a no-op, mirroring real
+  // desktop browsers that never receive two-finger input.
+  test.skip(!testInfo.project.use.hasTouch, 'multi-touch reactions require a touch-enabled project (webkit-ipad)')
   await page.waitForTimeout(600)
   // Pinch must start on empty pane, not a node — probe for a pane spot.
   const spot = await page.evaluate(() => {

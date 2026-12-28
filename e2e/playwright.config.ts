@@ -19,11 +19,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit', use: { ...devices['Desktop WebKit'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
     {
       name: 'webkit-ipad',
       use: {
-        ...devices['Desktop WebKit'],
+        ...devices['Desktop Safari'],
         // iPad Air (portrait): iPad-shaped viewport, 2x scale, touch events on.
         viewport: { width: 820, height: 1180 },
         deviceScaleFactor: 2,

@@ -47,11 +47,11 @@ const box = await page.locator('.react-flow__node', { hasText: 'Client' }).first
 await dispatchStylusTap(page, centerOf(box))
 ```
 
-Helpers hit-test with `document.elementFromPoint`, bubble the events, stub `setPointerCapture` for the duration, and derive the compatibility `click` event after each `pointerup` of a single-contact gesture (the browser does this for trusted input; `dispatchEvent` does not). Multi-contact gestures derive no click, matching browser behaviour.
+Helpers hit-test with `document.elementFromPoint`, bubble the events, stub `setPointerCapture` for the duration, and derive the compatibility events the browser generates from trusted input (Pointer Events spec §11): pen gestures yield `mousedown`/`mousemove`/`mouseup` + `click` (d3-drag listens to the legacy mouse events, not PointerEvents), touch gestures yield `touchstart`/`touchmove`/`touchend`. Multi-contact gestures derive no mouse events. Touch reactions (d3-zoom pinch) bind only in touch-enabled contexts — run multi-touch gestures on the `webkit-ipad` project. See the header of [e2e/helpers/pointer.ts](../e2e/helpers/pointer.ts) for the full engine notes.
 
 ### Accessibility baseline
 
-`e2e/a11y.spec.ts` runs axe-core (tags: WCAG 2.0/2.1/2.2 A+AA) on the main views — initial, a Component selected, Note editor open — on the chromium project, and compares each violation (rule id **and** element targets) against the committed [e2e/a11y-baseline.json](../e2e/a11y-baseline.json). A new rule id *or* a new element under a known rule fails; the failure message names every new violation with its rule and impact.
+`e2e/a11y.spec.ts` runs axe-core (tags: WCAG 2.0/2.1/2.2 A+AA) on the main views — initial, a Component selected, Note editor open — on the chromium project, and compares each violation (rule id **and** element count) against the committed [e2e/a11y-baseline.json](../e2e/a11y-baseline.json). A new rule id, or a known rule failing on more elements than recorded, fails; the failure message names the rule, its impact and the element counts. (Per-element targets are recorded for documentation but not asserted — axe's generated selectors drift between runs on a React/Tailwind canvas.)
 
 To shrink the baseline (fix the violations first), re-record:
 
