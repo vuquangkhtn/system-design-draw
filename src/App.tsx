@@ -5,6 +5,7 @@ import {
   Controls,
   MarkerType,
   MiniMap,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -14,7 +15,8 @@ import {
   type EdgeTypes,
   type NodeTypes,
 } from '@xyflow/react'
-import { RotateCcw } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
+import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
@@ -41,15 +43,19 @@ const edgeTypes: EdgeTypes = { system: SystemEdgeView }
 
 const uid = () => crypto.randomUUID().slice(0, 8)
 
-type Selection = { kind: 'node' | 'edge'; id: string } | null
+const floatButtonClass =
+  'flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-zinc-400 shadow-lg transition-colors hover:border-zinc-500 hover:text-zinc-200'
 
 function Workspace({ definition }: { definition: DiagramDefinition }) {
   const [state, setState] = useState<StateValues>(() => defaultStateValues(definition.states))
   const [overlay, setOverlay] = useState<Overlay>(EMPTY_OVERLAY)
-  const [selection, setSelection] = useState<Selection>(null)
+  const [selection, setSelection] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null)
   const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>({})
+  const [leftOpen, setLeftOpen] = useState(true)
+  const [rightOpen, setRightOpen] = useState(true)
 
-  const built = useMemo(() => buildGraph(definition, overlay, state), [definition, overlay, state])
+  const effectiveDefinition = useMemo(() => applyDefinitionOverlay(definition, overlay), [definition, overlay])
+  const built = useMemo(() => buildGraph(effectiveDefinition, overlay, state), [effectiveDefinition, overlay, state])
 
   const [nodes, setNodes, onNodesChange] = useNodesState<SystemNodeModel>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<SystemEdgeModel>([])
@@ -82,21 +88,32 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     }))
   }, [])
 
-  // Sync derived graph into React Flow. Relayout (dagre) when the visible node set
-  // changes; otherwise keep positions/selection and just refresh data.
+  // Sync derived graph into React Flow. Relayout (dagre, cluster-aware) when the
+  // visible node set or nesting changes; otherwise keep positions and refresh data.
   useEffect(() => {
-    const structureKey = built.nodes.map((n) => n.id).sort().join('|')
-    const currentIds = nodesRef.current.map((n) => n.id).sort().join('|')
-    const structureChanged = structureKey !== currentIds
+    const structureKey = built.nodes.map((n) => `${n.id}:${n.parentId ?? ''}`).sort().join('|')
+    const currentKey = nodesRef.current.map((n) => `${n.id}:${(n.data as Component).parentId ?? ''}`).sort().join('|')
+    const structureChanged = structureKey !== currentKey
     let nextNodes: SystemNodeModel[]
     if (structureChanged) {
-      const layoutPositions = computeLayout(built.nodes, built.edges)
-      nextNodes = built.nodes.map((c) => ({
-        id: c.id,
-        type: 'system' as const,
-        data: c,
-        position: manualPositions[c.id] ?? layoutPositions.get(c.id) ?? { x: 0, y: 0 },
-      }))
+      const { positions, sizes } = computeLayout(built.nodes, built.edges)
+      nextNodes = built.nodes.map((c) => {
+        const size = sizes.get(c.id)
+        // Layout returns absolute coords; React Flow expects child positions
+        // relative to their region parent.
+        const abs = positions.get(c.id) ?? { x: 0, y: 0 }
+        const parentAbs = c.parentId ? positions.get(c.parentId) : undefined
+        const relative = parentAbs ? { x: abs.x - parentAbs.x, y: abs.y - parentAbs.y } : abs
+        return {
+          id: c.id,
+          type: 'system' as const,
+          data: c,
+          position: manualPositions[c.id] ?? relative,
+          parentId: c.parentId,
+          extent: c.parentId ? ('parent' as const) : undefined,
+          ...(size ? { style: { width: size.width, height: size.height } } : {}),
+        }
+      })
       requestAnimationFrame(() => requestAnimationFrame(() => fitView({ padding: 0.18, duration: 350 })))
     } else {
       nextNodes = built.nodes.map((c) => {
@@ -143,11 +160,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     })
   }, [])
 
-  const addComponent = useCallback((type: NodeType, position: { x: number; y: number }) => {
+  const addComponent = useCallback((type: NodeType, position: { x: number; y: number }, parentId?: string) => {
     const id = `c-${uid()}`
     setOverlay((current) => ({
       ...current,
-      addedComponents: [...current.addedComponents, { id, type, label: NODE_META[type].label, manual: true }],
+      addedComponents: [
+        ...current.addedComponents,
+        { id, type, label: NODE_META[type].label, parentId, manual: true },
+      ],
     }))
     setManualPositions((current) => ({ ...current, [id]: position }))
   }, [])
@@ -163,8 +183,20 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     }))
   }, [])
 
+  // Deleting a container/group cascades to its descendants.
   const onNodesDelete = useCallback((deleted: SystemNodeModel[]) => {
-    setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...deleted.map((n) => n.id)] }))
+    const ids = new Set(deleted.map((n) => n.id))
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const c of builtRef.current.nodes) {
+        if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) {
+          ids.add(c.id)
+          changed = true
+        }
+      }
+    }
+    setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...ids] }))
   }, [])
 
   const onEdgesDelete = useCallback((deleted: SystemEdgeModel[]) => {
@@ -185,8 +217,36 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       event.preventDefault()
       const type = event.dataTransfer.getData(DRAG_TYPE) as NodeType
       if (!(type in NODE_META)) return
-      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY })
-      addComponent(type, position)
+      const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY })
+
+      // Nest inside the innermost region containing the drop point.
+      let parentId: string | undefined
+      let bestArea = Infinity
+      for (const node of nodesRef.current) {
+        const def = node.data
+        if (def.type !== 'container' && def.type !== 'main-group') continue
+        if (type === 'main-group') continue // groups are always top-level
+        if (type === 'container' && def.type !== 'main-group') continue // containers nest only in groups
+        const width = node.measured?.width ?? 0
+        const height = node.measured?.height ?? 0
+        if (width === 0) continue
+        const within =
+          flowPos.x >= node.position.x &&
+          flowPos.x <= node.position.x + width &&
+          flowPos.y >= node.position.y &&
+          flowPos.y <= node.position.y + height
+        if (!within) continue
+        const area = width * height
+        if (area < bestArea) {
+          bestArea = area
+          parentId = node.id
+        }
+      }
+      const parent = parentId ? nodesRef.current.find((n) => n.id === parentId) : undefined
+      const position = parent
+        ? { x: flowPos.x - parent.position.x, y: flowPos.y - parent.position.y }
+        : flowPos
+      addComponent(type, position, parentId)
     },
     [screenToFlowPosition, addComponent],
   )
@@ -196,6 +256,29 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     setManualPositions({})
     setState(defaultStateValues(definition.states))
   }, [definition])
+
+  // Scenario CRUD callbacks (right panel) — all go through the overlay.
+  const updateDefinition = useCallback((patch: { title?: string; description?: string }) => {
+    setOverlay((current) => ({ ...current, definitionUpdates: { ...current.definitionUpdates, ...patch } }))
+  }, [])
+
+  const addNote = useCallback((draft: { text: string; condition?: Condition }) => {
+    setOverlay((current) => ({
+      ...current,
+      addedNotes: [...current.addedNotes, { id: `n-${uid()}`, text: draft.text, condition: draft.condition }],
+    }))
+  }, [])
+
+  const updateNote = useCallback((id: string, patch: Partial<Component> & { text?: string; condition?: Condition }) => {
+    setOverlay((current) => ({
+      ...current,
+      noteUpdates: { ...current.noteUpdates, [id]: { ...current.noteUpdates[id], ...patch } },
+    }))
+  }, [])
+
+  const deleteNote = useCallback((id: string) => {
+    setOverlay((current) => ({ ...current, noteDeletions: [...current.noteDeletions, id] }))
+  }, [])
 
   // How many conditions reference each state var (for safe-delete warnings).
   const refCounts = useMemo(() => {
@@ -232,45 +315,53 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     return update ? { ...raw, ...update } : raw
   }, [selection, definition, overlay])
 
+  const parentCandidates = useMemo((): { id: string; label: string }[] => {
+    if (!editable || !('type' in editable) || editable.type === 'main-group') return []
+    const wanted = editable.type === 'container' ? ['main-group'] : ['container', 'main-group']
+    return built.nodes
+      .filter((n) => wanted.includes(n.type) && n.id !== editable.id)
+      .map((n) => ({ id: n.id, label: n.label }))
+  }, [editable, built.nodes])
+
   return (
     <div className="flex h-full">
-      <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r border-zinc-800 bg-zinc-900/40 p-4">
-        <header>
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">System Design Flow</div>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <h1 className="truncate text-lg font-semibold text-zinc-100">{definition.title}</h1>
+      {/* Left panel: controls / palette / properties */}
+      <aside className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
+        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-zinc-800 bg-zinc-900/40 p-4">
+          <header className="flex items-center justify-between">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">System Design Flow</div>
             <button
               type="button"
-              onClick={resetAll}
-              title="Reset all edits and state values back to the scenario"
-              className="flex shrink-0 items-center gap-1 rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-rose-700 hover:text-rose-300"
+              onClick={() => setLeftOpen(false)}
+              title="Collapse panel"
+              className="text-zinc-500 hover:text-zinc-300"
             >
-              <RotateCcw size={12} /> Reset
+              <PanelLeftClose size={13} />
             </button>
-          </div>
-        </header>
+          </header>
 
-        <ScenarioPanel definition={definition} state={state} />
+          <ControlsPanel
+            states={built.states}
+            values={state}
+            refCounts={refCounts}
+            onChange={(id, value) => setState((current) => ({ ...current, [id]: value }))}
+            onAdd={addStateVar}
+            onDelete={deleteStateVar}
+          />
 
-        <ControlsPanel
-          states={built.states}
-          values={state}
-          refCounts={refCounts}
-          onChange={(id, value) => setState((current) => ({ ...current, [id]: value }))}
-          onAdd={addStateVar}
-          onDelete={deleteStateVar}
-        />
-
-        <section>
-          <h2 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-            Components <span className="normal-case tracking-normal text-zinc-600">· drag onto canvas</span>
-          </h2>
           <PalettePanel />
-        </section>
 
-        <PropertiesPanel selection={selection} editable={editable} states={built.states} onSave={savePatch} />
+          <PropertiesPanel
+            selection={selection}
+            editable={editable}
+            states={built.states}
+            parentCandidates={parentCandidates}
+            onSave={savePatch}
+          />
+        </div>
       </aside>
 
+      {/* Canvas */}
       <main className="relative min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
@@ -286,7 +377,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           onDrop={onDrop}
           onDragOver={onDragOver}
           deleteKeyCode={['Backspace', 'Delete']}
-          minZoom={0.2}
+          minZoom={0.1}
           fitView
         >
           <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} color="#3f3f46" />
@@ -298,8 +389,39 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
             maskColor="rgba(9,9,11,0.75)"
             nodeColor={(node) => NODE_META[(node.data as Component)?.type]?.accent ?? '#52525b'}
           />
+          <Panel position="top-left">
+            {!leftOpen && (
+              <button type="button" onClick={() => setLeftOpen(true)} title="Expand panel" className={floatButtonClass}>
+                <PanelLeftOpen size={13} />
+              </button>
+            )}
+          </Panel>
+          <Panel position="top-right">
+            {!rightOpen && (
+              <button type="button" onClick={() => setRightOpen(true)} title="Expand panel" className={floatButtonClass}>
+                <PanelRightOpen size={13} />
+              </button>
+            )}
+          </Panel>
         </ReactFlow>
       </main>
+
+      {/* Right panel: scenario (editable) */}
+      <aside className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${rightOpen ? 'w-80' : 'w-0'}`}>
+        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-l border-zinc-800 bg-zinc-900/40 p-4">
+          <ScenarioPanel
+            definition={effectiveDefinition}
+            state={state}
+            states={built.states}
+            onUpdateDefinition={updateDefinition}
+            onAddNote={addNote}
+            onUpdateNote={updateNote}
+            onDeleteNote={deleteNote}
+            onReset={resetAll}
+            onCollapse={() => setRightOpen(false)}
+          />
+        </div>
+      </aside>
     </div>
   )
 }

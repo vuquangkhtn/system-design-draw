@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import type { StateVar, StateValues } from '../types'
 import { formatNumber } from '../lib/format'
 import { StateVarForm } from './StateVarForm'
+import { CollapsibleSection } from './CollapsibleSection'
 
 interface Props {
   states: StateVar[]
@@ -88,9 +89,9 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
   }
 
   return (
-    <section>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">State controls</h2>
+    <CollapsibleSection
+      title="State controls"
+      actions={
         <button
           type="button"
           onClick={() => setShowForm((s) => !s)}
@@ -98,8 +99,8 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
         >
           <Plus size={11} /> Add variable
         </button>
-      </div>
-
+      }
+    >
       {showForm && <div className="mb-2"><StateVarForm existingIds={states.map((s) => s.id)} onCreate={onAdd} onClose={() => setShowForm(false)} /></div>}
 
       {states.length === 0 && !showForm && (
@@ -108,8 +109,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
 
       <div className="space-y-3">
         {states.map((stateVar) => (
-          <div key={stateVar.id} className="group rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-2">
-            <div className="flex items-start justify-between gap-2">
+          <div key={stateVar.id} className="group rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-2">            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {stateVar.type === 'number' && (
                   <NumberControl stateVar={stateVar} value={Number(values[stateVar.id] ?? stateVar.default)} onChange={(v) => onChange(stateVar.id, v)} />
@@ -152,6 +152,6 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
           </div>
         ))}
       </div>
-    </section>
+    </CollapsibleSection>
   )
 }

@@ -1,0 +1,35 @@
+import { useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+
+interface Props {
+  title: string
+  defaultOpen?: boolean
+  /** Small buttons rendered in the header (still clickable when collapsed). */
+  actions?: ReactNode
+  children: ReactNode
+}
+
+export function CollapsibleSection({ title, defaultOpen = true, actions, children }: Props) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between gap-1">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500 transition-colors hover:text-zinc-300"
+          title={open ? 'Collapse section' : 'Expand section'}
+        >
+          <ChevronDown size={11} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
+          {title}
+        </button>
+        {actions && (
+          <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            {actions}
+          </div>
+        )}
+      </div>
+      {open && children}
+    </section>
+  )
+}

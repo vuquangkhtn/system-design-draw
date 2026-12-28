@@ -57,6 +57,41 @@ body {
   border: 1.5px solid #52525b;
 }
 
+/* Region nodes: container (dashed) & main-group (solid) wrapping their children */
+.sys-region {
+  border-radius: 14px;
+  animation: node-in 0.25s ease-out;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sys-region--container {
+  border: 1.5px dashed #3f3f46;
+  background: rgba(63, 63, 70, 0.08);
+}
+
+.sys-region--main-group {
+  border: 1.5px solid #444c74;
+  background: rgba(99, 102, 241, 0.05);
+}
+
+.sys-region.selected {
+  border-color: var(--accent, #818cf8);
+  box-shadow: 0 0 0 1px var(--accent, #818cf8);
+}
+
+.sys-region-label {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 24px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 /* "+" insert button on edges */
 .sys-edge-plus {
   pointer-events: auto;

@@ -15,6 +15,14 @@ export type NodeType =
   | 'search'
   | 'auth'
   | 'rate-limit'
+  | 'container'
+  | 'main-group'
+
+/** Region nodes that visually wrap their children (React Flow subflow). */
+export type RegionType = 'container' | 'main-group'
+
+export const isRegionType = (type: NodeType): type is RegionType =>
+  type === 'container' || type === 'main-group'
 
 export type EdgeKind = 'sync' | 'async'
 export type EdgeDomain = 'traffic' | 'auth' | 'data' | 'events'
@@ -50,6 +58,8 @@ export type Component = {
   count?: number
   showIf?: Condition
   manual?: boolean
+  /** Region parent (container or main-group) this component sits inside. */
+  parentId?: string
 }
 
 export type EdgeDef = {
@@ -63,7 +73,7 @@ export type EdgeDef = {
   manual?: boolean
 }
 
-export type Note = { id: string; text: string; condition: Condition }
+export type Note = { id: string; text: string; condition?: Condition }
 
 export type DiagramDefinition = {
   id: string
@@ -83,6 +93,11 @@ export type Overlay = {
   addedEdges: EdgeDef[]
   updates: Record<string, Partial<Component> & Partial<EdgeDef>>
   deletions: string[]
+  // scenario-level edits (title/description + notes CRUD)
+  definitionUpdates: { title?: string; description?: string }
+  addedNotes: Note[]
+  noteUpdates: Record<string, Partial<Note>>
+  noteDeletions: string[]
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -91,4 +106,8 @@ export const EMPTY_OVERLAY: Overlay = {
   addedEdges: [],
   updates: {},
   deletions: [],
+  definitionUpdates: {},
+  addedNotes: [],
+  noteUpdates: {},
+  noteDeletions: [],
 }

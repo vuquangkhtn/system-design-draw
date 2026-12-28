@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import {
   Box,
+  Boxes,
   Cloud,
   Database,
   DoorOpen,
@@ -8,13 +9,14 @@ import {
   Globe,
   HardDrive,
   MessageSquare,
+  Network,
   Search,
   ShieldCheck,
   Shuffle,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import type { Component, NodeType } from '../types'
+import { isRegionType, type Component, type NodeType } from '../types'
 
 export type SystemNodeModel = Node<Component, 'system'>
 
@@ -39,6 +41,8 @@ export const NODE_META: Record<NodeType, NodeMeta> = {
   search: { label: 'Search', icon: Search, accent: '#fb923c', tag: 'Elasticsearch' },
   auth: { label: 'Auth', icon: ShieldCheck, accent: '#4ade80' },
   'rate-limit': { label: 'Rate Limiter', icon: Gauge, accent: '#e879f9' },
+  container: { label: 'Container', icon: Boxes, accent: '#a1a1aa' },
+  'main-group': { label: 'Main Group', icon: Network, accent: '#818cf8' },
 }
 
 export const NODE_TYPE_LIST = Object.keys(NODE_META) as NodeType[]
@@ -46,6 +50,25 @@ export const NODE_TYPE_LIST = Object.keys(NODE_META) as NodeType[]
 export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
   const meta = NODE_META[data.type]
   const Icon = meta.icon
+
+  // Region nodes (container / main-group): sized by the layout, children render inside.
+  if (isRegionType(data.type)) {
+    return (
+      <div
+        className={`sys-region sys-region--${data.type}${selected ? ' selected' : ''}`}
+        style={{ ['--accent' as string]: meta.accent }}
+      >
+        <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
+        <div className="sys-region-label" style={{ color: meta.accent }}>
+          <Icon size={12} />
+          <span className="truncate">{data.label}</span>
+          {data.sublabel && <span className="truncate text-zinc-500">· {data.sublabel}</span>}
+        </div>
+        <Handle type="source" position={Position.Bottom} className="sys-handle" isConnectable />
+      </div>
+    )
+  }
+
   const tag = data.tag ?? meta.tag
   return (
     <div className={`sys-node${selected ? ' selected' : ''}`} style={{ ['--accent' as string]: meta.accent }}>

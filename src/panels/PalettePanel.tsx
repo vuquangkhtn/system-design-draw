@@ -1,4 +1,5 @@
 import { NODE_META, NODE_TYPE_LIST } from '../nodes/SystemNode'
+import { CollapsibleSection } from './CollapsibleSection'
 
 const DRAG_TYPE = 'application/system-node'
 
@@ -6,7 +7,11 @@ export { DRAG_TYPE }
 
 export function PalettePanel() {
   return (
-    <div className="grid grid-cols-2 gap-1.5">
+    <CollapsibleSection title="Components">
+      <p className="mb-1.5 text-[10px] leading-relaxed text-zinc-600">
+        Drag onto the canvas — drop inside a container/group to nest it there.
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
       {NODE_TYPE_LIST.map((type) => {
         const meta = NODE_META[type]
         const Icon = meta.icon
@@ -26,6 +31,7 @@ export function PalettePanel() {
           </div>
         )
       })}
-    </div>
+      </div>
+    </CollapsibleSection>
   )
 }
