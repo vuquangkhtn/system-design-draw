@@ -1,9 +1,9 @@
-import { type Ref } from 'react'
-import { PanelRightClose, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { Component, EdgeDef } from '../types'
 import { NODE_META, NODE_TYPE_LIST } from '../nodes/SystemNode'
 import { DOMAIN_COLORS } from '../nodes/edges'
 import { ConditionBuilder, inputClass, labelClass } from './ConditionBuilder'
+import { PanelCollapseButton, type PanelCollapse } from './PanelCollapseButton'
 
 interface Props {
   selection: { kind: 'node' | 'edge'; id: string } | null
@@ -14,9 +14,7 @@ interface Props {
   onSave: (id: string, patch: Partial<Component> & Partial<EdgeDef>) => void
   onDeselect: () => void
   /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
-  onCollapse?: () => void
-  /** Focus target for the toggle choreography: focus returns here when the panel re-opens. */
-  collapseButtonRef?: Ref<HTMLButtonElement>
+  collapse?: PanelCollapse
 }
 
 export function PropertiesPanel({
@@ -26,14 +24,13 @@ export function PropertiesPanel({
   parentCandidates,
   onSave,
   onDeselect,
-  onCollapse,
-  collapseButtonRef,
+  collapse,
 }: Props) {
   return (
     <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between">
         <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Properties</div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onDeselect}
@@ -42,18 +39,7 @@ export function PropertiesPanel({
           >
             <X size={12} /> Close
           </button>
-          {onCollapse && (
-            <button
-              type="button"
-              ref={collapseButtonRef}
-              onClick={onCollapse}
-              aria-label="Collapse right panel"
-              title="Collapse right panel"
-              className="relative shrink-0 p-1.5 text-zinc-500 transition-colors after:absolute after:-inset-2.5 after:content-[''] hover:text-zinc-300"
-            >
-              <PanelRightClose size={14} />
-            </button>
-          )}
+          {collapse && <PanelCollapseButton collapse={collapse} />}
         </div>
       </header>
 

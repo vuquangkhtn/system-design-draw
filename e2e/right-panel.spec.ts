@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Ticket #8 — Collapsible right panel
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-const rightPanel = (page: import('@playwright/test').Page) => page.locator('aside').last()
+const rightPanel = (page: Page) => page.locator('aside').last()
 
 test('collapsing the right panel hides it and moves focus to the floating button', async ({ page }) => {
   await expect(rightPanel(page)).toBeVisible()
@@ -61,13 +61,13 @@ test('Close still clears the selection and returns to the scenario view', async 
 })
 
 test('with both panels collapsed the canvas spans the full width', async ({ page }) => {
+  const viewportWidth = page.viewportSize()?.width
+  if (!viewportWidth) throw new Error('viewport width unknown')
   await page.getByTitle('Collapse panel', { exact: true }).click() // left panel
   await page.getByRole('button', { name: 'Collapse right panel' }).click()
   const main = page.locator('main')
   await expect(main).toBeVisible()
-  await expect
-    .poll(async () => (await main.boundingBox())?.width, { timeout: 2000 })
-    .toBe(page.viewportSize()?.width)
+  await expect.poll(async () => (await main.boundingBox())?.width, { timeout: 2000 }).toBe(viewportWidth)
 })
 
 test('desktop layout at 1440px is unchanged with both panels open', async ({ page }) => {

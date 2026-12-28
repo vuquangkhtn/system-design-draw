@@ -234,8 +234,17 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null
     setSelection(next)
     // Selecting a diagram element while the panel is collapsed brings it back
-    // showing the Properties view (ticket #8) — without stealing focus.
-    if (next) setRightOpen(true)
+    // showing the Properties view (ticket #8). If focus sits on the floating
+    // open button — i.e. the collapse was button-driven — that button is about
+    // to unmount, so hand focus to the panel's collapse control instead of
+    // letting it drop to <body>.
+    if (next) {
+      const focusWasOnFloatingButton = document.activeElement === rightOpenRef.current
+      setRightOpen(true)
+      if (focusWasOnFloatingButton) {
+        requestAnimationFrame(() => requestAnimationFrame(() => rightCollapseRef.current?.focus()))
+      }
+    }
   }, [])
 
   // Close button on the properties panel: clear RF selection so the scenario
@@ -437,7 +446,9 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
       {/* Right panel: properties while a node/edge is selected, scenario otherwise.
           Collapse mirrors the left panel (zero width, 300ms); `invisible` keeps the
-          hidden controls out of the keyboard tab order. */}
+          hidden controls out of the keyboard tab order. That stays correct only
+          because `transition-all` also transitions `visibility` (flips at the end
+          when hiding, immediately when showing) — do not narrow to transition-[width]. */}
       <aside
         className={`h-full shrink-0 overflow-hidden bg-zinc-900/40 transition-all duration-300 ${
           rightOpen ? 'w-80 border-l border-zinc-800' : 'invisible w-0'
@@ -452,8 +463,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               parentCandidates={parentCandidates}
               onSave={savePatch}
               onDeselect={clearSelection}
-              onCollapse={collapseRightPanel}
-              collapseButtonRef={rightCollapseRef}
+              collapse={{ onCollapse: collapseRightPanel, buttonRef: rightCollapseRef }}
             />
           ) : (
             <ScenarioPanel
@@ -470,8 +480,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               onUpdateNote={updateNote}
               onDeleteNote={deleteNote}
               onReset={resetAll}
-              onCollapse={collapseRightPanel}
-              collapseButtonRef={rightCollapseRef}
+              collapse={{ onCollapse: collapseRightPanel, buttonRef: rightCollapseRef }}
             />
           )}
         </div>
