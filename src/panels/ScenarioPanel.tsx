@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pencil, Plus, RotateCcw, X } from 'lucide-react'
+import { useState, type Ref } from 'react'
+import { PanelRightClose, Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import type { Condition, DiagramDefinition, Note, StateVar } from '../types'
 import { evaluateCondition, type StateValues } from '../lib/evaluate'
 import { CollapsibleSection } from './CollapsibleSection'
@@ -20,6 +20,10 @@ interface Props {
   onUpdateNote: (id: string, patch: Partial<Note>) => void
   onDeleteNote: (id: string) => void
   onReset: () => void
+  /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
+  onCollapse?: () => void
+  /** Focus target for the toggle choreography: focus returns here when the panel re-opens. */
+  collapseButtonRef?: Ref<HTMLButtonElement>
 }
 
 interface NoteDraft {
@@ -88,6 +92,8 @@ export function ScenarioPanel({
   onUpdateNote,
   onDeleteNote,
   onReset,
+  onCollapse,
+  collapseButtonRef,
 }: Props) {
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
@@ -170,6 +176,18 @@ export function ScenarioPanel({
           >
             <RotateCcw size={12} /> Reset
           </button>
+          {onCollapse && (
+            <button
+              type="button"
+              ref={collapseButtonRef}
+              onClick={onCollapse}
+              aria-label="Collapse right panel"
+              title="Collapse right panel"
+              className="relative shrink-0 p-1.5 text-zinc-500 transition-colors after:absolute after:-inset-2.5 after:content-[''] hover:text-zinc-300"
+            >
+              <PanelRightClose size={14} />
+            </button>
+          )}
         </div>
         <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">System Design Flow</div>
       </header>

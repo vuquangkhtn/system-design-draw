@@ -15,7 +15,7 @@ import {
   type EdgeTypes,
   type NodeTypes,
 } from '@xyflow/react'
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
@@ -51,6 +51,11 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const [selection, setSelection] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null)
   const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>({})
   const [leftOpen, setLeftOpen] = useState(true)
+  // Right panel collapse (ticket #8): view state only — never persisted and
+  // never part of the edit overlay, so it can never enter undo history.
+  const [rightOpen, setRightOpen] = useState(true)
+  const rightCollapseRef = useRef<HTMLButtonElement>(null)
+  const rightOpenRef = useRef<HTMLButtonElement>(null)
 
   const effectiveDefinition = useMemo(() => applyDefinitionOverlay(definition, overlay), [definition, overlay])
   const built = useMemo(() => buildGraph(effectiveDefinition, overlay, state), [effectiveDefinition, overlay, state])
@@ -212,8 +217,25 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...deleted.map((e) => e.id)] }))
   }, [])
 
+  // Right panel toggle (ticket #8): collapsing hands keyboard focus to the
+  // floating open button on the canvas; opening hands it back into the panel.
+  const collapseRightPanel = useCallback(() => {
+    setRightOpen(false)
+    requestAnimationFrame(() => requestAnimationFrame(() => rightOpenRef.current?.focus()))
+  }, [])
+
+  const openRightPanel = useCallback(() => {
+    setRightOpen(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => rightCollapseRef.current?.focus()))
+  }, [])
+
   const onSelectionChange = useCallback(({ nodes: sn, edges: se }: { nodes: SystemNodeModel[]; edges: SystemEdgeModel[] }) => {
-    setSelection(se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null)
+    const next: { kind: 'node' | 'edge'; id: string } | null =
+      se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null
+    setSelection(next)
+    // Selecting a diagram element while the panel is collapsed brings it back
+    // showing the Properties view (ticket #8) — without stealing focus.
+    if (next) setRightOpen(true)
   }, [])
 
   // Close button on the properties panel: clear RF selection so the scenario
@@ -396,11 +418,31 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               </button>
             )}
           </Panel>
+          <Panel position="top-right">
+            {!rightOpen && (
+              <button
+                type="button"
+                ref={rightOpenRef}
+                onClick={openRightPanel}
+                aria-label="Open right panel"
+                title="Open right panel"
+                className={`${floatButtonClass} relative after:absolute after:-inset-2 after:content-['']`}
+              >
+                <PanelRightOpen size={13} />
+              </button>
+            )}
+          </Panel>
         </ReactFlow>
       </main>
 
-      {/* Right panel: properties while a node/edge is selected, scenario otherwise */}
-      <aside className="h-full w-80 shrink-0 overflow-hidden border-l border-zinc-800 bg-zinc-900/40">
+      {/* Right panel: properties while a node/edge is selected, scenario otherwise.
+          Collapse mirrors the left panel (zero width, 300ms); `invisible` keeps the
+          hidden controls out of the keyboard tab order. */}
+      <aside
+        className={`h-full shrink-0 overflow-hidden bg-zinc-900/40 transition-all duration-300 ${
+          rightOpen ? 'w-80 border-l border-zinc-800' : 'invisible w-0'
+        }`}
+      >
         <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto p-4">
           {selection !== null ? (
             <PropertiesPanel
@@ -410,6 +452,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               parentCandidates={parentCandidates}
               onSave={savePatch}
               onDeselect={clearSelection}
+              onCollapse={collapseRightPanel}
+              collapseButtonRef={rightCollapseRef}
             />
           ) : (
             <ScenarioPanel
@@ -426,6 +470,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               onUpdateNote={updateNote}
               onDeleteNote={deleteNote}
               onReset={resetAll}
+              onCollapse={collapseRightPanel}
+              collapseButtonRef={rightCollapseRef}
             />
           )}
         </div>

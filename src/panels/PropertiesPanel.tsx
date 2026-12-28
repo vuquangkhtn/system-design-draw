@@ -1,4 +1,5 @@
-import { X } from 'lucide-react'
+import { type Ref } from 'react'
+import { PanelRightClose, X } from 'lucide-react'
 import type { Component, EdgeDef } from '../types'
 import { NODE_META, NODE_TYPE_LIST } from '../nodes/SystemNode'
 import { DOMAIN_COLORS } from '../nodes/edges'
@@ -12,21 +13,48 @@ interface Props {
   parentCandidates: { id: string; label: string }[]
   onSave: (id: string, patch: Partial<Component> & Partial<EdgeDef>) => void
   onDeselect: () => void
+  /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
+  onCollapse?: () => void
+  /** Focus target for the toggle choreography: focus returns here when the panel re-opens. */
+  collapseButtonRef?: Ref<HTMLButtonElement>
 }
 
-export function PropertiesPanel({ selection, editable, states, parentCandidates, onSave, onDeselect }: Props) {
+export function PropertiesPanel({
+  selection,
+  editable,
+  states,
+  parentCandidates,
+  onSave,
+  onDeselect,
+  onCollapse,
+  collapseButtonRef,
+}: Props) {
   return (
     <div className="flex h-full flex-col gap-4">
       <header className="flex items-center justify-between">
         <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Properties</div>
-        <button
-          type="button"
-          onClick={onDeselect}
-          title="Close — back to scenario"
-          className="flex items-center gap-1 rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-200"
-        >
-          <X size={12} /> Close
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onDeselect}
+            title="Close — back to scenario"
+            className="flex items-center gap-1 rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-200"
+          >
+            <X size={12} /> Close
+          </button>
+          {onCollapse && (
+            <button
+              type="button"
+              ref={collapseButtonRef}
+              onClick={onCollapse}
+              aria-label="Collapse right panel"
+              title="Collapse right panel"
+              className="relative shrink-0 p-1.5 text-zinc-500 transition-colors after:absolute after:-inset-2.5 after:content-[''] hover:text-zinc-300"
+            >
+              <PanelRightClose size={14} />
+            </button>
+          )}
+        </div>
       </header>
 
       {!selection || !editable ? (
