@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #09090b;
+  color: #e4e4e7;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- React Flow dark canvas ---------- */
+
+.react-flow {
+  background: #09090b;
+}
+
+/* System node card */
+.sys-node {
+  width: 220px;
+  min-height: 64px;
+  border-radius: 10px;
+  border: 1px solid #27272a;
+  background: #131316;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  animation: node-in 0.25s ease-out;
+}
+
+.sys-node.selected {
+  border-color: var(--accent, #60a5fa);
+  box-shadow: 0 0 0 1px var(--accent, #60a5fa);
+}
+
+@keyframes node-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sys-handle {
+  width: 8px;
+  height: 8px;
+  background: #18181b;
+  border: 1.5px solid #52525b;
+}
+
+/* "+" insert button on edges */
+.sys-edge-plus {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1px solid;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.sys-edge-plus:hover,
+.sys-edge-plus.is-active {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+/* Controls widget */
+.react-flow__controls {
+  box-shadow: none;
+}
+
+.react-flow__controls button {
+  background: #18181b;
+  border-bottom: 1px solid #27272a;
+  color: #a1a1aa;
+}
+
+.react-flow__controls button:hover {
+  background: #27272a;
+}
+
+.react-flow__controls button svg {
+  fill: currentColor;
+}
+
+.react-flow__minimap {
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Dark log slider */
+.sys-slider {
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #27272a;
+  outline: none;
+  cursor: pointer;
+}
+
+.sys-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #0c4a6e;
+  cursor: grab;
+}
+
+.sys-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  border: 2px solid #0c4a6e;
+  cursor: grab;
+}
