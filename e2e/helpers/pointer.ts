@@ -182,9 +182,11 @@ async function dispatchGesture(page: Page, steps: PointerStep[]): Promise<void> 
           cancelable: true,
           composed: true,
           view: window,
-          touches: touches as TouchList,
-          targetTouches: touches as TouchList,
-          changedTouches: makeTouchList([touchOf(step.pointerId, { x, y })]) as TouchList,
+          // TS's DOM lib types these as Touch[], but WebKit's runtime wants
+          // a real TouchList — hence the double cast.
+          touches: (touches as unknown as Touch[]),
+          targetTouches: (touches as unknown as Touch[]),
+          changedTouches: (makeTouchList([touchOf(step.pointerId, { x, y })]) as unknown as Touch[]),
         }),
       )
       if (step.type === 'pointerup') {
