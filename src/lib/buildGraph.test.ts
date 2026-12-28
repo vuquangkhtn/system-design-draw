@@ -23,7 +23,7 @@ const definition: DiagramDefinition = {
   notes: [],
 }
 
-const at = (users: number, cacheOn = false) => ({ users, cacheOn })
+const stateAt = (users: number, cacheOn = false) => ({ users, cacheOn })
 
 describe('defaultStateValues', () => {
   it('seeds every state var with its default', () => {
@@ -33,27 +33,27 @@ describe('defaultStateValues', () => {
 
 describe('buildGraph', () => {
   it('hides nodes whose showIf fails', () => {
-    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, at(0))
+    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, stateAt(0))
     expect(nodes.map((n) => n.id)).toEqual(['group', 'client'])
   })
 
   it('shows a node when showIf passes', () => {
-    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, at(10))
+    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, stateAt(10))
     expect(nodes.map((n) => n.id)).toEqual(['group', 'db', 'client'])
   })
 
   it('hides a child when any region ancestor is invisible (cascades)', () => {
     // db passes users>=10 but its parent group is a region; cache needs db visible AND cacheOn.
-    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, at(10, false))
+    const { nodes } = buildGraph(definition, EMPTY_OVERLAY, stateAt(10, false))
     expect(nodes.find((n) => n.id === 'cache')).toBeUndefined()
-    const full = buildGraph(definition, EMPTY_OVERLAY, at(10, true))
+    const full = buildGraph(definition, EMPTY_OVERLAY, stateAt(10, true))
     expect(full.nodes.map((n) => n.id)).toEqual(['group', 'db', 'cache', 'client'])
   })
 
   it('drops edges whose endpoints are not visible (no dangling edges)', () => {
-    const hidden: BuiltGraph = buildGraph(definition, EMPTY_OVERLAY, at(0))
+    const hidden: BuiltGraph = buildGraph(definition, EMPTY_OVERLAY, stateAt(0))
     expect(hidden.edges.map((e) => e.id)).toEqual([])
-    const shown: BuiltGraph = buildGraph(definition, EMPTY_OVERLAY, at(10, true))
+    const shown: BuiltGraph = buildGraph(definition, EMPTY_OVERLAY, stateAt(10, true))
     expect(shown.edges.map((e) => e.id)).toEqual(['e1', 'e2'])
   })
 
@@ -65,7 +65,7 @@ describe('buildGraph', () => {
       addedComponents: [{ id: 'extra', type: 'service', label: 'Extra', manual: true }],
       addedEdges: [{ id: 'e3', source: 'client', target: 'extra', kind: 'async', domain: 'events', manual: true }],
     }
-    const { nodes, edges } = buildGraph(definition, overlay, at(10, true))
+    const { nodes, edges } = buildGraph(definition, overlay, stateAt(10, true))
     expect(nodes.find((n) => n.id === 'client')?.label).toBe('Browser')
     expect(nodes.find((n) => n.id === 'cache')).toBeUndefined()
     expect(nodes.find((n) => n.id === 'extra')).toBeDefined()
@@ -77,7 +77,7 @@ describe('buildGraph', () => {
       ...EMPTY_OVERLAY,
       addedStates: [{ id: 'region', type: 'enum', label: 'Region', options: ['us', 'eu'], default: 'us' }],
     }
-    const { states } = buildGraph(definition, overlay, at(0))
+    const { states } = buildGraph(definition, overlay, stateAt(0))
     expect(states.map((s) => s.id)).toEqual(['users', 'cacheOn', 'region'])
   })
 
@@ -91,7 +91,7 @@ describe('buildGraph', () => {
       ],
       edges: [],
     }
-    const { nodes } = buildGraph(weird, EMPTY_OVERLAY, at(0))
+    const { nodes } = buildGraph(weird, EMPTY_OVERLAY, stateAt(0))
     expect(nodes.find((n) => n.id === 'orphan')?.parentId).toBeUndefined()
     expect(nodes.find((n) => n.id === 'child')?.parentId).toBeUndefined()
   })

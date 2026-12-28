@@ -8,7 +8,7 @@ Developer-facing testing guide. (The README stays a non-technical page — this 
 | ------------------ | ---------------------------------------------------------------------------- |
 | `pnpm test`        | Unit & component tests (Vitest + React Testing Library, jsdom DOM environment) |
 | `pnpm test:watch`  | Same, in watch mode                                                          |
-| `pnpm test:e2e`    | Typecheck + build (same as CI) then Playwright headless across all three projects |
+| `pnpm test:e2e`    | Builds (`pnpm build`) then runs Playwright headless across all three projects |
 | `pnpm typecheck`   | TypeScript over the app (`src/`) and the e2e suite (`e2e/`)                   |
 | `pnpm build`       | Typecheck + production build (`dist/`)                                        |
 
@@ -47,11 +47,11 @@ const box = await page.locator('.react-flow__node', { hasText: 'Client' }).first
 await dispatchStylusTap(page, centerOf(box))
 ```
 
-Helpers hit-test with `document.elementFromPoint`, bubble the events, stub `setPointerCapture` for the duration, and derive the compatibility `click` event after each `pointerup` (the browser does this for trusted input; `dispatchEvent` does not).
+Helpers hit-test with `document.elementFromPoint`, bubble the events, stub `setPointerCapture` for the duration, and derive the compatibility `click` event after each `pointerup` of a single-contact gesture (the browser does this for trusted input; `dispatchEvent` does not). Multi-contact gestures derive no click, matching browser behaviour.
 
 ### Accessibility baseline
 
-`e2e/a11y.spec.ts` runs axe-core (tags: WCAG 2.0/2.1/2.2 A+AA) on the main views — initial, a Component selected, Note editor open — on the chromium project, and compares each view against the committed [e2e/a11y-baseline.json](../e2e/a11y-baseline.json). Only violations **not** in the baseline fail; the failure message names every new violation with its rule and impact.
+`e2e/a11y.spec.ts` runs axe-core (tags: WCAG 2.0/2.1/2.2 A+AA) on the main views — initial, a Component selected, Note editor open — on the chromium project, and compares each violation (rule id **and** element targets) against the committed [e2e/a11y-baseline.json](../e2e/a11y-baseline.json). A new rule id *or* a new element under a known rule fails; the failure message names every new violation with its rule and impact.
 
 To shrink the baseline (fix the violations first), re-record:
 
