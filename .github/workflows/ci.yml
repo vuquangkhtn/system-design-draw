@@ -3,6 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # The repo works by pushing straight to main — gate every push too,
+  # otherwise the full suite (typecheck + tests + e2e) never runs in CI.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
