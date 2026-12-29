@@ -33,10 +33,12 @@ export default defineConfig({
   ],
   webServer: {
     // Serves the built dist/ — run `pnpm test:e2e` (which builds first) or
-    // build once before invoking playwright directly.
-    command: 'pnpm exec vite preview --port 4173 --strictPort',
+    // build once before invoking playwright directly. Host pinned to
+    // 127.0.0.1 and a generous timeout: cold CI runners resolve pnpm/vite
+    // slowly, and a 30s budget once failed the whole e2e job.
+    command: 'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 120_000,
   },
 })
