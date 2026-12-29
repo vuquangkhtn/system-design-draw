@@ -55,6 +55,12 @@ export function recordChange(
   history.lastChangeAt = now
 }
 
+/** End the in-flight coalescing group (input blur, gesture end): the next
+ *  change with the same key starts a fresh step instead of merging. */
+export function endCoalesce(history: EditHistory): void {
+  history.activeKey = null
+}
+
 export function undo(history: EditHistory, current: EditSnapshot): HistoryEntry | null {
   const entry = history.past.pop()
   if (!entry) return null

@@ -4,6 +4,7 @@ import {
   COALESCE_WINDOW_MS,
   HISTORY_DEPTH,
   createEditHistory,
+  endCoalesce,
   redo,
   recordChange,
   undo,
@@ -93,6 +94,15 @@ describe('coalescing', () => {
     change(history, 'add Service')
     expect(undo(history, snapshot('c'))?.label).toBe('add Service')
     expect(undo(history, snapshot('c'))?.label).toBe('add Service')
+  })
+
+  it('a blur ends the typing session even inside the window', () => {
+    const history = createEditHistory()
+    change(history, 'edit Label', { key: 'edit:c1:label', at: 0 })
+    endCoalesce(history)
+    change(history, 'edit Label', { key: 'edit:c1:label', at: 100 })
+    expect(undo(history, snapshot('c'))?.label).toBe('edit Label')
+    expect(undo(history, snapshot('c'))?.label).toBe('edit Label')
   })
 
   it('undo and redo end an in-flight coalescing group', () => {

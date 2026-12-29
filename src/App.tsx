@@ -16,17 +16,18 @@ import {
   type NodeChangeset,
   type NodeTypes,
 } from '@xyflow/react'
-import { PanelLeftClose, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from 'lucide-react'
+import { Focus, Maximize, PanelLeftClose, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from 'lucide-react'
 import { announce } from './lib/announce'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
-import { createEditHistory, redo, recordChange, undo, type EditSnapshot } from './lib/editHistory'
+import { createEditHistory, endCoalesce, redo, recordChange, undo, type EditSnapshot } from './lib/editHistory'
 import { edgeName } from './lib/diagramAria'
 import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
 import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
+import { dispatchShortcut, type ShortcutDef } from './lib/shortcuts'
 import { useAutosave } from './lib/useAutosave'
 import { useMediaQuery } from './lib/useMediaQuery'
 import { PalettePanel } from './panels/PalettePanel'
@@ -49,6 +50,16 @@ const nodeTypes: NodeTypes = { system: SystemNodeView }
 const edgeTypes: EdgeTypes = { system: SystemEdgeView }
 
 const uid = () => crypto.randomUUID().slice(0, 8)
+
+// Actions the shortcut registry can trigger (ticket #21); the context ref in
+// the Workspace keeps the registry bound once while reading current callbacks.
+interface ShortcutContext {
+  fit: () => void
+  zoom: () => void
+  toggleLeft: () => void
+  toggleRight: () => void
+  clear: () => void
+}
 
 const floatButtonClass =
   'flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface text-ink-muted shadow-lg transition-colors hover:border-line-focus hover:text-ink'
@@ -141,6 +152,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     [commitBefore],
   )
 
+  // A blur ends the current typing session, so returning to the same field
+  // later starts a fresh undo step (ticket #19 coalescing rules).
+  const endEditSession = useCallback(() => {
+    endCoalesce(historyRef.current)
+    bumpHistory()
+  }, [])
+
   const applySnapshot = useCallback((snapshot: EditSnapshot) => {
     setOverlay(snapshot.overlay)
     setState(snapshot.stateValues)
@@ -193,6 +211,58 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [undoLast, redoLast])
+
+  // ---- Shortcut registry (ticket #21) ------------------------------------
+  // One registry drives every shortcut; the help overlay (#26) renders from
+  // it and later tickets register into it. Shift+1/Shift+2 are canvas-scoped
+  // (WCAG 2.1.4 "active only on focus"); the panel toggles are global with
+  // the Alt modifier, avoiding browser-reserved combinations.
+  const shortcutContextRef = useRef<ShortcutContext>({
+    fit: () => {},
+    zoom: () => {},
+    toggleLeft: () => {},
+    toggleRight: () => {},
+    clear: () => {},
+  })
+
+  const fitToContent = useCallback(() => {
+    // Only once the nodes are measured — the known Fit View quirk is that a
+    // bare fitView can run before Region sizes exist and move nothing.
+    requestAnimationFrame(() => requestAnimationFrame(() => fitView({ padding: 0.18, duration: 350 })))
+  }, [fitView])
+
+  const zoomToSelection = useCallback(() => {
+    if (!selection || selection.kind !== 'node') return
+    fitView({ nodes: [{ id: selection.id }], padding: 0.3, duration: 350 })
+  }, [fitView, selection])
+
+  useEffect(() => {
+    const shortcuts: ShortcutDef<ShortcutContext>[] = [
+      { id: 'view.fit', keys: 'Shift+1', scope: 'canvas', label: 'Fit the view', run: (c) => c.fit() },
+      { id: 'view.zoom-selection', keys: 'Shift+2', scope: 'canvas', label: 'Zoom to the selection', run: (c) => c.zoom() },
+      {
+        id: 'panel.left',
+        keys: 'Alt+1',
+        scope: 'global',
+        label: 'Toggle the Components palette',
+        run: (c) => c.toggleLeft(),
+      },
+      {
+        id: 'panel.right',
+        keys: 'Alt+2',
+        scope: 'global',
+        label: 'Toggle the Scenario panel',
+        run: (c) => c.toggleRight(),
+      },
+      { id: 'view.escape', keys: 'Escape', scope: 'canvas', label: 'Clear the selection', run: (c) => c.clear() },
+    ]
+    const onKeyDown = (event: KeyboardEvent) => {
+      dispatchShortcut(shortcuts, shortcutContextRef.current, event)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Node drags must survive a reload: record each finished move as a manual
   // position so autosave stores it (and relayouts keep it).
@@ -293,6 +363,18 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     // "label — Source → Target (kind, domain)"; edge labels need the visible
     // node labels.
     const labelById = new Map(built.nodes.map((n) => [n.id, n.label]))
+    // Flat DOM, hierarchical tree (ticket #13): regions aria-own their
+    // children; each node wrapper carries the stable id being referenced.
+    const childrenOf = new Map<string, string[]>()
+    for (const node of built.nodes) {
+      if (!node.parentId) continue
+      childrenOf.set(node.parentId, [...(childrenOf.get(node.parentId) ?? []), `system-node-${node.id}`])
+    }
+    const nodeDomAttributes = (node: Component) =>
+      ({
+        id: `system-node-${node.id}`,
+        ...(childrenOf.has(node.id) ? { 'aria-owns': childrenOf.get(node.id)!.join(' ') } : {}),
+      } satisfies { id: string; 'aria-owns'?: string })
     if (structureChanged) {
       const { positions, sizes } = computeLayout(built.nodes, built.edges)
       nextNodes = built.nodes.map((c) => {
@@ -311,6 +393,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           extent: c.parentId ? ('parent' as const) : undefined,
           selected: c.id === pending,
           ariaLabel: c.label,
+          domAttributes: nodeDomAttributes(c),
           ...(size ? { style: { width: size.width, height: size.height } } : {}),
         }
       })
@@ -320,8 +403,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         const current = nodesRef.current.find((n) => n.id === c.id)
         const parentLabel = c.parentId ? labelById.get(c.parentId) : undefined
         return current
-          ? { ...current, data: { ...c, onAddChild: handleAddChild, parentLabel }, selected: c.id === pending || current.selected, ariaLabel: c.label }
-          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild, parentLabel }, position: { x: 0, y: 0 }, selected: c.id === pending, ariaLabel: c.label }
+          ? { ...current, data: { ...c, onAddChild: handleAddChild, parentLabel }, selected: c.id === pending || current.selected, ariaLabel: c.label, domAttributes: nodeDomAttributes(c) }
+          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild, parentLabel }, position: { x: 0, y: 0 }, selected: c.id === pending, ariaLabel: c.label, domAttributes: nodeDomAttributes(c) }
       })
     }
     setNodes(nextNodes)
@@ -345,7 +428,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       }),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [built, manualPositions, handleInsertEdge, handleAddChild, fitView, setNodes, setEdges])
+    // `selection` keeps the edges' "(selected)" name suffix fresh.
+  }, [built, manualPositions, selection, handleInsertEdge, handleAddChild, fitView, setNodes, setEdges])
 
   const savePatch = useCallback((id: string, patch: Partial<Component> & Partial<EdgeDef>) => {
     const { label, key } = fieldChange('edit', `edit:${id}`, patch)
@@ -357,11 +441,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [commitBefore, fieldChange])
 
   const addStateVar = useCallback((stateVar: StateVar) => {
+    commitBefore(`add State variable '${stateVar.label}'`)
     setOverlay((current) => ({ ...current, addedStates: [...current.addedStates, stateVar] }))
     setState((current) => ({ ...current, [stateVar.id]: stateVar.default }))
   }, [])
 
   const deleteStateVar = useCallback((id: string) => {
+    const label = builtRef.current.states.find((s) => s.id === id)?.label ?? id
+    commitBefore(`delete State variable '${label}'`)
     setOverlay((current) => ({ ...current, addedStates: current.addedStates.filter((s) => s.id !== id) }))
     setState((current) => {
       const { [id]: _removed, ...rest } = current
@@ -456,7 +543,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     }
     const labels = builtRef.current.nodes
       .filter((n) => ids.has(n.id))
-      .map((n) => n.label)
+      .map((n) => `${NODE_META[n.type].label} '${n.label}'`)
       .join(', ')
     commitBefore(labels ? `delete ${labels}` : 'delete')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...ids] }))
@@ -681,6 +768,16 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     return built.nodes.filter((n) => n.id !== selection.id).map((n) => ({ id: n.id, label: n.label }))
   }, [selection, built.nodes])
 
+  // The context is refreshed each render so the once-bound registry always
+  // runs the current callbacks.
+  shortcutContextRef.current = {
+    fit: fitToContent,
+    zoom: zoomToSelection,
+    toggleLeft: leftOpen ? collapseLeftPanel : openLeftPanel,
+    toggleRight: rightOpen ? collapseRightPanel : openRightPanel,
+    clear: clearSelection,
+  }
+
   return (
     <div className="relative flex h-full">
       {/* Left panel: controls / palette / properties. Drawer mode (below
@@ -785,6 +882,27 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
                 onClick={redoLast}
                 disabled={historyRef.current.future.length === 0}
               />
+              {/* View actions (ticket #21): every shortcut has an equivalent
+                  button. The keyboard versions are ⇧1 and ⇧2, canvas-scoped. */}
+              <button
+                type="button"
+                onClick={fitToContent}
+                title="Fit view (Shift+1)"
+                aria-label="Fit view"
+                className={`${floatButtonClass} hit-44`}
+              >
+                <Maximize size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={zoomToSelection}
+                title="Zoom to selection (Shift+2)"
+                aria-label="Zoom to selection"
+                disabled={!selection || selection.kind !== 'node'}
+                className={`${floatButtonClass} hit-44 disabled:cursor-not-allowed disabled:opacity-40`}
+              >
+                <Focus size={13} />
+              </button>
             </div>
           </Panel>
           <Panel position="top-right">
@@ -842,6 +960,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               onChange={handleStateValueChange}
               onAddState={addStateVar}
               onDeleteState={deleteStateVar}
+              onEditSessionEnd={endEditSession}
               onUpdateDefinition={updateDefinition}
               onAddNote={addNote}
               onUpdateNote={updateNote}

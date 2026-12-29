@@ -21,6 +21,8 @@ interface Props {
   onUpdateNote: (id: string, patch: Partial<Note>) => void
   onDeleteNote: (id: string) => void
   onReset: () => void
+  /** A text session ended (blur): closes the undo coalescing group (ticket #19). */
+  onEditSessionEnd?: () => void
   /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
   collapse?: PanelCollapse
 }
@@ -37,12 +39,14 @@ function NoteEditor({
   confirmLabel,
   onCancel,
   onConfirm,
+  onEditSessionEnd,
 }: {
   initial: NoteDraft
   states: StateVar[]
   confirmLabel: string
   onCancel: () => void
   onConfirm: (draft: NoteDraft) => void
+  onEditSessionEnd?: () => void
 }) {
   const [text, setText] = useState(initial.text)
   const [condition, setCondition] = useState<Condition | undefined>(initial.condition)
@@ -58,6 +62,7 @@ function NoteEditor({
         autoFocus
         placeholder="Explain why the architecture changes at this state…"
         onChange={(e) => setText(e.target.value)}
+        onBlur={onEditSessionEnd}
         className={`${inputClass} resize-none leading-relaxed`}
       />
       <ConditionBuilder condition={condition} states={states} onChange={setCondition} />
@@ -91,6 +96,7 @@ export function ScenarioPanel({
   onUpdateNote,
   onDeleteNote,
   onReset,
+  onEditSessionEnd,
   collapse,
 }: Props) {
   const [editingTitle, setEditingTitle] = useState(false)
@@ -129,6 +135,7 @@ export function ScenarioPanel({
                   autoFocus
                   aria-label="Scenario title"
                   onChange={(e) => setTitleDraft(e.target.value)}
+                  onBlur={onEditSessionEnd}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') saveTitle()
                     if (e.key === 'Escape') setEditingTitle(false)
@@ -191,6 +198,7 @@ export function ScenarioPanel({
               rows={5}
               autoFocus
               onChange={(e) => setDescDraft(e.target.value)}
+              onBlur={onEditSessionEnd}
               className={`${inputClass} resize-none leading-relaxed`}
             />
             <div className="flex justify-end gap-1.5">
@@ -237,6 +245,7 @@ export function ScenarioPanel({
         onChange={onChange}
         onAdd={onAddState}
         onDelete={onDeleteState}
+        onEditSessionEnd={onEditSessionEnd}
       />
 
       {/* Learning notes with full CRUD — fills the remaining panel height;
@@ -261,6 +270,7 @@ export function ScenarioPanel({
                 initial={{ text: '' }}
                 states={states}
                 confirmLabel="Create note"
+                onEditSessionEnd={onEditSessionEnd}
                 onCancel={() => setAddingNote(false)}
                 onConfirm={(draft) => {
                   onAddNote(draft)
@@ -283,6 +293,7 @@ export function ScenarioPanel({
                     initial={{ text: note.text, condition: note.condition }}
                     states={states}
                     confirmLabel="Save note"
+                    onEditSessionEnd={onEditSessionEnd}
                     onCancel={() => setEditingNoteId(null)}
                     onConfirm={(draft) => {
                       onUpdateNote(note.id, draft)

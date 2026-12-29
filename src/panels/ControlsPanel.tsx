@@ -12,6 +12,8 @@ interface Props {
   onChange: (id: string, value: number | boolean | string) => void
   onAdd: (stateVar: StateVar) => void
   onDelete: (id: string, refCount: number) => void
+  /** A drag session ended (pointer/key release): closes the undo coalescing group (ticket #19). */
+  onEditSessionEnd?: () => void
 }
 
 const LOG_SLIDER_STEPS = 1000
@@ -24,7 +26,17 @@ function fromLogPosition(position: number, min: number, max: number): number {
   return Math.round(min * Math.pow(max / min, position / LOG_SLIDER_STEPS))
 }
 
-function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; value: number; onChange: (v: number) => void }) {
+function NumberControl({
+  stateVar,
+  value,
+  onChange,
+  onEditSessionEnd,
+}: {
+  stateVar: StateVar
+  value: number
+  onChange: (v: number) => void
+  onEditSessionEnd?: () => void
+}) {
   if (stateVar.type !== 'number') return null
   const isLog = stateVar.scale === 'log'
   const sliderValue = isLog
@@ -46,6 +58,9 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
         aria-label={stateVar.label}
         {...sliderProps}
         value={sliderValue}
+        onPointerUp={onEditSessionEnd}
+        onKeyUp={onEditSessionEnd}
+        onBlur={onEditSessionEnd}
         onChange={(e) =>
           onChange(
             isLog ? fromLogPosition(Number(e.target.value), stateVar.min, stateVar.max) : Number(e.target.value),
@@ -75,7 +90,7 @@ function NumberControl({ stateVar, value, onChange }: { stateVar: StateVar; valu
   )
 }
 
-export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDelete }: Props) {
+export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDelete, onEditSessionEnd }: Props) {
   const [showForm, setShowForm] = useState(false)
 
   const handleDelete = (stateVar: StateVar) => {
@@ -114,7 +129,12 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {stateVar.type === 'number' && (
-                  <NumberControl stateVar={stateVar} value={Number(values[stateVar.id] ?? stateVar.default)} onChange={(v) => onChange(stateVar.id, v)} />
+                  <NumberControl
+                    stateVar={stateVar}
+                    value={Number(values[stateVar.id] ?? stateVar.default)}
+                    onChange={(v) => onChange(stateVar.id, v)}
+                    onEditSessionEnd={onEditSessionEnd}
+                  />
                 )}
                 {stateVar.type === 'boolean' && (
                   <label className="flex cursor-pointer items-center gap-2 py-0.5">
