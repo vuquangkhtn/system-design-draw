@@ -62,6 +62,18 @@ test.describe('Safari canvas hygiene', () => {
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehavior)).toBe('none')
   })
 
+  test('double-clicking the canvas does not zoom (ticket #23)', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForTimeout(600)
+    // React Flow expresses zoom as the scale() in the viewport's transform.
+    const viewportTransform = () =>
+      page.evaluate(() => getComputedStyle(document.querySelector('.react-flow__viewport')!).transform)
+    const before = await viewportTransform()
+    await page.locator('.react-flow__pane').dblclick()
+    await page.waitForTimeout(300)
+    expect(await viewportTransform(), `double-click must not change the zoom (${before})`).toBe(before)
+  })
+
   test('text fields keep their default touch and selection behaviour', async ({ page }) => {
     await page.goto('/')
     // Open the right panel (a drawer on narrow viewports) and the note

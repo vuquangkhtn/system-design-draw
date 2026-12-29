@@ -528,6 +528,9 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
           onPaneClick={onPaneClick}
+          // React Flow's own double-click zoom reads as an accidental zoom on
+          // iPad (ticket #23); pinch on the pane is the zoom gesture.
+          zoomOnDoubleClick={false}
           ariaLabelConfig={{
             'node.a11yDescription.default':
               'Press Enter to select. Arrow keys move the Component. Press Delete to remove it; Escape cancels.',
