@@ -1,3 +1,4 @@
+import { ensureLeftPanelOpen } from './helpers/panel'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -36,6 +37,7 @@ const freePaneSpot = (page: Page) =>
   })
 
 test('clicking a palette item adds the Component and opens Properties', async ({ page }) => {
+  await ensureLeftPanelOpen(page)
   const before = await nodeCount(page)
   await paletteButton(page, 'Load Balancer').click()
   await expect(page.locator('.react-flow__node')).toHaveCount(before + 1)
@@ -44,6 +46,7 @@ test('clicking a palette item adds the Component and opens Properties', async ({
 })
 
 test('keyboard activation (Enter) adds a Component', async ({ page }) => {
+  await ensureLeftPanelOpen(page)
   const before = await nodeCount(page)
   await paletteButton(page, 'Service').focus()
   await page.keyboard.press('Enter')
@@ -58,6 +61,7 @@ test('dragging a palette item onto the canvas places it at the drop point', asyn
   // which the tiny iPad canvas cannot avoid — so the geometric assertion
   // below stays desktop-only.
   test.skip(!!testInfo.project.use.hasTouch, 'mouse drag runs on chromium and webkit; touch tap covers webkit-ipad')
+  await ensureLeftPanelOpen(page)
   const before = await nodeCount(page)
   const item = paletteButton(page, 'Queue')
   const box = await item.boundingBox()
@@ -95,6 +99,7 @@ test('dragging a palette item onto the canvas places it at the drop point', asyn
 
 test('touch tap on a palette item adds the Component', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.use.hasTouch, 'touch tap needs the touch-enabled project (webkit-ipad)')
+  await ensureLeftPanelOpen(page)
   const before = await nodeCount(page)
   await paletteButton(page, 'Cache').tap()
   await expect(page.locator('.react-flow__node')).toHaveCount(before + 1)
