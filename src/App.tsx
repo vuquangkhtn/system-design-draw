@@ -145,6 +145,15 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     setOverlay(snapshot.overlay)
     setState(snapshot.stateValues)
     setManualPositions(snapshot.manualPositions)
+    // A restored snapshot can move elements back (undoing a drag or a
+    // keyboard nudge). The sync effect only re-derives positions on a
+    // structural change, so live node positions are applied here.
+    setNodes((current) =>
+      current.map((n) => {
+        const position = snapshot.manualPositions[n.id]
+        return position ? { ...n, position } : n
+      }),
+    )
   }, [])
 
   const undoLast = useCallback(() => {
@@ -419,6 +428,19 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selection, commitBefore, setNodes])
 
+  // Focus is never lost after a structural change (ticket #14): when the
+  // removed element held focus, RF drops it to <body> — hand it to a
+  // surviving neighbour (the first remaining node) or the canvas itself.
+  const keepFocusInCanvas = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement) {
+        return
+      }
+      const target = document.querySelector<HTMLElement>('.react-flow__node') ?? document.querySelector<HTMLElement>('.react-flow')
+      target?.focus()
+    })
+  }, [])
+
   // Deleting a container/group cascades to its descendants.
   const onNodesDelete = useCallback((deleted: SystemNodeModel[]) => {
     const ids = new Set(deleted.map((n) => n.id))
@@ -438,6 +460,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       .join(', ')
     commitBefore(labels ? `delete ${labels}` : 'delete')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...ids] }))
+    keepFocusInCanvas()
   }, [commitBefore])
 
   const onEdgesDelete = useCallback((deleted: SystemEdgeModel[]) => {
@@ -446,6 +469,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       .join(', ')
     commitBefore(labels ? `delete connection ${labels}` : 'delete connection')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...deleted.map((e) => e.id)] }))
+    keepFocusInCanvas()
   }, [commitBefore, labelOf])
 
   // Right panel toggle (ticket #8): collapsing hands keyboard focus to the

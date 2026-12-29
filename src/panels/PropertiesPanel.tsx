@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import type { Component, EdgeDef } from '../types'
 import { NODE_META, NODE_TYPE_LIST } from '../nodes/SystemNode'
@@ -11,6 +12,9 @@ interface Props {
   states: import('../types').StateVar[]
   /** Valid region candidates for the "Parent" dropdown of the selected node. */
   parentCandidates: { id: string; label: string }[]
+  /** Keyboard connect (ticket #14): nodes an edge can be created to. */
+  connectCandidates: { id: string; label: string }[]
+  onConnectTo: (targetId: string) => void
   onSave: (id: string, patch: Partial<Component> & Partial<EdgeDef>) => void
   onDeselect: () => void
   /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
@@ -22,6 +26,8 @@ export function PropertiesPanel({
   editable,
   states,
   parentCandidates,
+  connectCandidates,
+  onConnectTo,
   onSave,
   onDeselect,
   collapse,
@@ -46,7 +52,14 @@ export function PropertiesPanel({
       {!selection || !editable ? (
         <p className="text-11 text-ink-faint">Nothing selected.</p>
       ) : (
-        <PanelBody editable={editable} states={states} parentCandidates={parentCandidates} onSave={onSave} />
+        <PanelBody
+          editable={editable}
+          states={states}
+          parentCandidates={parentCandidates}
+          connectCandidates={connectCandidates}
+          onConnectTo={onConnectTo}
+          onSave={onSave}
+        />
       )}
     </div>
   )
@@ -56,11 +69,15 @@ function PanelBody({
   editable,
   states,
   parentCandidates,
+  connectCandidates,
+  onConnectTo,
   onSave,
 }: {
   editable: Component | EdgeDef
   states: import('../types').StateVar[]
   parentCandidates: { id: string; label: string }[]
+  connectCandidates: { id: string; label: string }[]
+  onConnectTo: (targetId: string) => void
   onSave: (id: string, patch: Partial<Component> & Partial<EdgeDef>) => void
 }) {
   const isNode = 'type' in editable
@@ -174,7 +191,50 @@ function PanelBody({
         onChange={(condition) => onSave(editable.id, { showIf: condition })}
       />
 
+      {/* Connect without dragging (ticket #14): creates an edge from the
+          selected Component to the chosen target — the keyboard twin of the
+          handle-to-handle drag. */}
+      {isNode && connectCandidates.length > 0 && <ConnectTo targets={connectCandidates} onConnectTo={onConnectTo} />}
+
       <p className="text-10 text-ink-faint">Press Delete/Backspace to remove the selection.</p>
+    </div>
+  )
+}
+
+function ConnectTo({ targets, onConnectTo }: { targets: { id: string; label: string }[]; onConnectTo: (targetId: string) => void }) {
+  const [targetId, setTargetId] = useState('')
+  return (
+    <div className="flex items-end gap-1.5">
+      <label className="min-w-0 flex-1">
+        <span className={labelClass}>Connect to…</span>
+        <select
+          value={targetId}
+          onChange={(e) => setTargetId(e.target.value)}
+          className={`mt-1 ${inputClass}`}
+          aria-label="Connect to component"
+        >
+          <option value="">choose a target…</option>
+          {targets.map((target) => (
+            <option key={target.id} value={target.id}>
+              {target.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={!targetId}
+        onClick={() => {
+          if (!targetId) return
+          onConnectTo(targetId)
+          setTargetId('')
+        }}
+        className={`tap-target shrink-0 rounded-md px-2.5 py-1.5 text-11 font-medium ${
+          targetId ? 'bg-primary hover:bg-primary-hover' : 'cursor-not-allowed bg-surface-disabled'
+        } text-ink-inverse`}
+      >
+        Connect
+      </button>
     </div>
   )
 }
