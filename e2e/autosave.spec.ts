@@ -23,6 +23,9 @@ test('a renamed scenario title survives a reload', async ({ page }) => {
   await page.getByTestId('save-status').filter({ hasText: 'All changes saved' }).waitFor({ timeout: 5000 })
   await page.reload()
   await page.waitForTimeout(600)
+  // Drawer mode starts panels closed after a reload — the title lives in the
+  // right panel.
+  await ensureRightPanelOpen(page)
   await expect(page.getByRole('heading', { name: 'Renamed scenario' })).toBeVisible()
 })
 
@@ -53,5 +56,6 @@ test('Reset brings the scenario back and autosave follows', async ({ page }) => 
 
   await page.reload()
   await page.waitForTimeout(600)
+  await ensureRightPanelOpen(page)
   await expect(page.getByRole('heading', { name: 'URL Shortener' })).toBeVisible()
 })

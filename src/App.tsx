@@ -29,6 +29,7 @@ import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/pale
 import { SCHEMA_VERSION, clearSession, hasCheckpoint, loadCheckpoint, loadSession, sanitizeSession, saveCheckpoint, type StoredSession } from './lib/scenarioStorage'
 import { dispatchShortcut, type ShortcutDef } from './lib/shortcuts'
 import { useAutosave } from './lib/useAutosave'
+import { ThemeToggle } from './theme/ThemeToggle'
 import { useMediaQuery } from './lib/useMediaQuery'
 import { FileBox, type CheckpointStatus } from './panels/FileBox'
 import { PalettePanel } from './panels/PalettePanel'
@@ -348,8 +349,11 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
 
   // Component added from the palette and awaiting its selection highlight
-  // (the RF node it names only exists after the sync below ran once).
-  const pendingSelectRef = useRef<string | null>(null)
+  // (the RF node it names only exists after the sync below ran once). The TTL
+  // guards against RF's spurious empty-selection events, which fire at
+  // engine-dependent moments during the graph sync (Linux WebKit delivers
+  // them after the sync; macOS before it).
+  const pendingSelectRef = useRef<{ id: string; until: number } | null>(null)
 
   // Sync derived graph into React Flow. Relayout (dagre, cluster-aware) when the
   // visible node set or nesting changes; otherwise keep positions and refresh data.
@@ -357,8 +361,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     const structureKey = built.nodes.map((n) => `${n.id}:${n.parentId ?? ''}`).sort().join('|')
     const currentKey = nodesRef.current.map((n) => `${n.id}:${(n.data as Component).parentId ?? ''}`).sort().join('|')
     const structureChanged = structureKey !== currentKey
-    const pending = pendingSelectRef.current
-    pendingSelectRef.current = null
+    const pending = pendingSelectRef.current?.id ?? null
     let nextNodes: SystemNodeModel[]
     // Accessible names (ticket #13): nodes are named by their label, edges by
     // "label — Source → Target (kind, domain)"; edge labels need the visible
@@ -624,10 +627,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const onSelectionChange = useCallback(({ nodes: sn, edges: se }: { nodes: SystemNodeModel[]; edges: SystemEdgeModel[] }) => {
     const next: { kind: 'node' | 'edge'; id: string } | null =
       se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null
-    // An empty RF selection while a node is still marked selected is spurious
-    // (it fires mid graph-sync after a programmatic selection, with engine-
-    // dependent ordering) — trust the nodes and keep the selection.
-    if (!next && nodesRef.current.some((n) => n.selected)) return
+    // An empty RF selection within the add window is spurious — it fires mid
+    // graph-sync after a programmatic selection, at engine-dependent moments.
+    if (!next) {
+      const pending = pendingSelectRef.current
+      if (pending && pending.id === selection?.id && Date.now() < pending.until) return
+    }
     setSelection(next)
     // Selecting a diagram element while the panel is collapsed brings it back
     // showing the Properties view (ticket #8). If focus sits on the floating
@@ -672,7 +677,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       const id = addComponent(type, position, parentId)
       // Select the new Component and show the Properties panel (the RF node
       // only exists after the graph sync, which applies pendingSelectRef).
-      pendingSelectRef.current = id
+      pendingSelectRef.current = { id, until: Date.now() + 1500 }
       setSelection({ kind: 'node', id })
       setRightOpen(true)
       if (isDrawer) setLeftOpen(false)
@@ -903,18 +908,23 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
             nodeColor={(node) => NODE_META[(node.data as Component)?.type]?.accent ?? 'var(--color-line-hover)'}
           />
           <Panel position="top-left">
-            {!leftOpen && (
-              <button
-                type="button"
-                ref={leftOpenRef}
-                onClick={openLeftPanel}
-                title="Expand panel"
-                aria-label="Expand panel"
-                className={`${floatButtonClass} hit-44`}
-              >
-                <PanelLeftOpen size={13} />
-              </button>
-            )}
+            {/* Theme toggle (ticket #17) sits beside the panel toggle and is
+                always visible — even with both panels collapsed. */}
+            <div className="flex gap-1">
+              <ThemeToggle />
+              {!leftOpen && (
+                <button
+                  type="button"
+                  ref={leftOpenRef}
+                  onClick={openLeftPanel}
+                  title="Expand panel"
+                  aria-label="Expand panel"
+                  className={`${floatButtonClass} hit-44`}
+                >
+                  <PanelLeftOpen size={13} />
+                </button>
+              )}
+            </div>
           </Panel>
           <Panel position="bottom-left">
             <p

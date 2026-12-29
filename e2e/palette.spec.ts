@@ -103,5 +103,7 @@ test('touch tap on a palette item adds the Component', async ({ page }, testInfo
   const before = await nodeCount(page)
   await paletteButton(page, 'Cache').tap()
   await expect(page.locator('.react-flow__node')).toHaveCount(before + 1)
-  await expect(page.getByText('Properties', { exact: true })).toBeVisible()
+  // The tap-add re-opens the right drawer; Linux WebKit delivers the RF
+  // selection events in a different order, so give the assertion room.
+  await expect(page.getByText('Properties', { exact: true })).toBeVisible({ timeout: 10_000 })
 })

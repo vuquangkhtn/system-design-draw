@@ -68,7 +68,19 @@ test.describe('Safari canvas hygiene', () => {
     // React Flow expresses zoom as the scale() in the viewport's transform.
     const viewportTransform = () =>
       page.evaluate(() => getComputedStyle(document.querySelector('.react-flow__viewport')!).transform)
-    const before = await viewportTransform()
+    // The initial fitView animation runs on rAF, which throttles on CI
+    // runners — wait until the scale stops changing before comparing.
+    const settledTransform = async (): Promise<string> => {
+      let previous = await viewportTransform()
+      for (let i = 0; i < 50; i++) {
+        await page.waitForTimeout(200)
+        const current = await viewportTransform()
+        if (current === previous) return current
+        previous = current
+      }
+      return previous
+    }
+    const before = await settledTransform()
     await page.locator('.react-flow__pane').dblclick()
     await page.waitForTimeout(300)
     expect(await viewportTransform(), `double-click must not change the zoom (${before})`).toBe(before)
