@@ -31,7 +31,6 @@ function renderPanel(props: Partial<Parameters<typeof ScenarioPanel>[0]> = {}) {
     onAddNote: vi.fn(),
     onUpdateNote: vi.fn(),
     onDeleteNote: vi.fn(),
-    onReset: vi.fn(),
   }
   render(<ScenarioPanel {...base} {...props} />)
   return base
@@ -71,13 +70,6 @@ describe('ScenarioPanel', () => {
     await user.type(editor, 'Updated text')
     await user.click(screen.getByRole('button', { name: /save note/i }))
     expect(onUpdateNote).toHaveBeenCalledWith('n-1', { text: 'Updated text', condition: undefined })
-  })
-
-  it('resets via the Reset button', async () => {
-    const user = userEvent.setup()
-    const { onReset } = renderPanel()
-    await user.click(screen.getByRole('button', { name: /reset/i }))
-    expect(onReset).toHaveBeenCalledTimes(1)
   })
 
   it('names the icon-only hover actions so they work without hover', () => {

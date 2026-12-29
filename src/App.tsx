@@ -26,10 +26,11 @@ import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edg
 import { createEditHistory, endCoalesce, redo, recordChange, undo, type EditSnapshot } from './lib/editHistory'
 import { edgeName } from './lib/diagramAria'
 import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
-import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
+import { SCHEMA_VERSION, clearSession, hasCheckpoint, loadCheckpoint, loadSession, sanitizeSession, saveCheckpoint, type StoredSession } from './lib/scenarioStorage'
 import { dispatchShortcut, type ShortcutDef } from './lib/shortcuts'
 import { useAutosave } from './lib/useAutosave'
 import { useMediaQuery } from './lib/useMediaQuery'
+import { FileBox, type CheckpointStatus } from './panels/FileBox'
 import { PalettePanel } from './panels/PalettePanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
@@ -679,15 +680,59 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     [screenToFlowPosition, addComponent, isDrawer],
   )
 
-  // Reset reverts the working session; autosave follows and stores the clean
-  // session. An explicitly saved checkpoint (File actions epic) is untouched.
+  // ---- File box (ticket #25) ----------------------------------------------
+  // Save/Load manage the explicit checkpoint; Reset reverts the working
+  // session (checkpoint kept); Clear blanks the diagram. Every destructive
+  // action confirms first and lands as one undoable step, announced.
+  const [checkpointExists, setCheckpointExists] = useState(() => hasCheckpoint(definition.id))
+  const [checkpointStatus, setCheckpointStatus] = useState<CheckpointStatus>('idle')
+
+  const saveCheckpointNow = useCallback(() => {
+    if (!saveCheckpoint(definition.id, { ...snapshotNow(), version: SCHEMA_VERSION })) {
+      setCheckpointStatus('error')
+      announce('Save failed — changes are not being stored (private mode or full storage?)')
+      return
+    }
+    setCheckpointExists(true)
+    setCheckpointStatus('saved')
+    announce('Saved')
+  }, [definition, snapshotNow])
+
+  const loadCheckpointNow = useCallback(() => {
+    const checkpoint = loadCheckpoint(definition.id)
+    if (!checkpoint) return
+    const confirmed = window.confirm('Replace the current work with the saved checkpoint?')
+    if (!confirmed) return
+    commitBefore('load checkpoint')
+    applySnapshot(sanitizeSession(checkpoint, definition))
+    announce('Loaded the saved checkpoint')
+  }, [definition, commitBefore, applySnapshot])
+
   const resetAll = useCallback(() => {
+    const confirmed = window.confirm('Reset all edits and state values back to the scenario?')
+    if (!confirmed) return
     commitBefore('reset')
     clearSession(definition.id)
     setOverlay(EMPTY_OVERLAY)
     setManualPositions({})
     setState(defaultStateValues(definition.states))
+    announce('Reset to the scenario')
+    // Reset keeps the checkpoint (ticket #25): it stays loadable.
+    setCheckpointExists(hasCheckpoint(definition.id))
   }, [definition, commitBefore])
+
+  const clearDiagram = useCallback(() => {
+    const confirmed = window.confirm('Remove every Region, Component and connection? Notes and state variables are kept.')
+    if (!confirmed) return
+    commitBefore('clear the diagram')
+    setOverlay((current) => ({
+      ...current,
+      deletions: [...current.deletions, ...builtRef.current.nodes.map((n) => n.id), ...builtRef.current.edges.map((e) => e.id)],
+      addedComponents: [],
+      addedEdges: [],
+    }))
+    announce('Cleared the diagram')
+  }, [commitBefore])
 
   // Scenario CRUD callbacks (right panel) — all go through the overlay.
   const updateDefinition = useCallback((patch: { title?: string; description?: string }) => {
@@ -806,6 +851,17 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           </header>
 
           <PalettePanel onAdd={handlePaletteAdd} />
+
+          {/* File box (ticket #25): the data actions, directly below the
+              Components box — inside the left drawer on narrow screens. */}
+          <FileBox
+            checkpointExists={checkpointExists}
+            status={checkpointStatus}
+            onSave={saveCheckpointNow}
+            onLoad={loadCheckpointNow}
+            onReset={resetAll}
+            onClear={clearDiagram}
+          />
         </div>
       </aside>
 
@@ -965,7 +1021,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               onAddNote={addNote}
               onUpdateNote={updateNote}
               onDeleteNote={deleteNote}
-              onReset={resetAll}
               collapse={{ onCollapse: collapseRightPanel, buttonRef: rightCollapseRef }}
             />
           )}

@@ -40,6 +40,51 @@ export function clearSession(scenarioId: string, storage: StorageLike = localSto
   }
 }
 
+// ---- Explicit checkpoints (ticket #25) ------------------------------------
+// The user's named "return to this" moment, stored beside (never instead of)
+// the working session. Reset keeps the checkpoint; only a new Save overwrites
+// it. Same schema and guards as the working session.
+
+export const checkpointKey = (scenarioId: string): string => `${storageKey(scenarioId)}:checkpoint`
+
+export function saveCheckpoint(scenarioId: string, session: StoredSession, storage: StorageLike = localStorage): boolean {
+  try {
+    storage.setItem(checkpointKey(scenarioId), JSON.stringify(session))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearCheckpoint(scenarioId: string, storage: StorageLike = localStorage): void {
+  try {
+    storage.removeItem(checkpointKey(scenarioId))
+  } catch {
+    // Nothing to surface: an unremovable key is harmless.
+  }
+}
+
+/** Read a checkpoint; null when absent, corrupt, or another schema version. */
+export function loadCheckpoint(scenarioId: string, storage: StorageLike = localStorage): StoredSession | null {
+  try {
+    const raw = storage.getItem(checkpointKey(scenarioId))
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!isStoredSession(parsed) || parsed.version !== SCHEMA_VERSION) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export function hasCheckpoint(scenarioId: string, storage: StorageLike = localStorage): boolean {
+  try {
+    return storage.getItem(checkpointKey(scenarioId)) !== null
+  } catch {
+    return false
+  }
+}
+
 /** Read a stored session; null when absent, corrupt, or written by another
  *  schema version (discarded gracefully — there is no v1 migration). */
 export function loadSession(scenarioId: string, storage: StorageLike = localStorage): StoredSession | null {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, RotateCcw, X } from 'lucide-react'
+import { Pencil, Plus, X } from 'lucide-react'
 import type { Condition, DiagramDefinition, Note, StateVar } from '../types'
 import { evaluateCondition, type StateValues } from '../lib/evaluate'
 import { CollapsibleSection } from './CollapsibleSection'
@@ -20,7 +20,6 @@ interface Props {
   onAddNote: (draft: { text: string; condition?: Condition }) => void
   onUpdateNote: (id: string, patch: Partial<Note>) => void
   onDeleteNote: (id: string) => void
-  onReset: () => void
   /** A text session ended (blur): closes the undo coalescing group (ticket #19). */
   onEditSessionEnd?: () => void
   /** Collapse the whole right panel (ticket #8); the control renders only when provided. */
@@ -95,7 +94,6 @@ export function ScenarioPanel({
   onAddNote,
   onUpdateNote,
   onDeleteNote,
-  onReset,
   onEditSessionEnd,
   collapse,
 }: Props) {
@@ -176,14 +174,6 @@ export function ScenarioPanel({
               </>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onReset}
-            title="Reset all edits and state values back to the scenario"
-            className="tap-target flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-danger-strong hover:text-danger-soft"
-          >
-            <RotateCcw size={12} /> Reset
-          </button>
           {collapse && <PanelCollapseButton collapse={collapse} />}
         </div>
         <div className="text-10 font-semibold uppercase tracking-widest text-accent">System Design Flow</div>

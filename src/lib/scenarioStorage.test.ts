@@ -3,8 +3,12 @@ import type { DiagramDefinition, Overlay } from '../types'
 import { EMPTY_OVERLAY } from '../types'
 import {
   SCHEMA_VERSION,
+  clearCheckpoint,
   clearSession,
+  hasCheckpoint,
+  loadCheckpoint,
   loadSession,
+  saveCheckpoint,
   saveSession,
   sanitizeSession,
   storageKey,
@@ -133,5 +137,35 @@ describe('sanitizeSession drops references to elements that no longer exist', ()
   it('drops state values that no state variable defines', () => {
     const raw = session({}, { stateValues: { users: 7 } })
     expect(sanitizeSession(raw, definition).stateValues).toEqual({ users: 7 })
+  })
+})
+
+describe('checkpoints (ticket #25)', () => {
+  it('saves, has and loads a checkpoint beside the working session', () => {
+    const storage = fakeStorage()
+    saveSession('url-shortener', session(), storage)
+    saveCheckpoint('url-shortener', session({}, { stateValues: { users: 1 } }), storage)
+    // The working session is untouched by the checkpoint write.
+    expect(loadSession('url-shortener', storage)?.stateValues).toEqual({ users: 42 })
+    expect(hasCheckpoint('url-shortener', storage)).toBe(true)
+    expect(loadCheckpoint('url-shortener', storage)?.stateValues).toEqual({ users: 1 })
+  })
+
+  it('reports no checkpoint before the first save and after clearing', () => {
+    const storage = fakeStorage()
+    expect(hasCheckpoint('url-shortener', storage)).toBe(false)
+    expect(loadCheckpoint('url-shortener', storage)).toBeNull()
+    saveCheckpoint('url-shortener', session(), storage)
+    clearCheckpoint('url-shortener', storage)
+    expect(hasCheckpoint('url-shortener', storage)).toBe(false)
+    expect(loadCheckpoint('url-shortener', storage)).toBeNull()
+  })
+
+  it('discards corrupt or foreign-version checkpoints', () => {
+    const storage = fakeStorage()
+    storage.setItem(storageKey('url-shortener') + ':checkpoint', 'not json')
+    expect(loadCheckpoint('url-shortener', storage)).toBeNull()
+    storage.setItem(storageKey('url-shortener') + ':checkpoint', JSON.stringify({ ...session(), version: 99 }))
+    expect(loadCheckpoint('url-shortener', storage)).toBeNull()
   })
 })
