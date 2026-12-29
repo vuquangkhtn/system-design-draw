@@ -149,10 +149,24 @@ body,
 }
 
 /* The app is a fullscreen shell: no page-level scrolling (inner areas scroll),
-   and device safe areas are honoured on all four edges (ticket #9). */
+   device safe areas are honoured on all four edges (ticket #9), and no
+   rubber-band bounce moves the layout while panning the canvas (ticket #23). */
 html,
 body {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ---------- Safari/iPad canvas hygiene (ticket #23) ----------
+   The canvas is an interaction surface, not a document: no double-tap or
+   pinch page zoom, no accidental text selection, no touch-and-hold callout.
+   Text fields and their editors live in the panels (outside .react-flow) and
+   keep their default touch behaviour so Scribble and selection keep working. */
+.react-flow {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* ---------- Focus visibility (ticket #12) ----------
