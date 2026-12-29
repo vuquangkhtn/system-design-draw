@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  THEME_COLORS,
   THEME_STORAGE_KEY,
   applyTheme,
   initTheme,
@@ -40,11 +41,25 @@ describe('stored theme (localStorage)', () => {
 })
 
 describe('applyTheme', () => {
+  afterEach(() => document.querySelector('meta[name="theme-color"]')?.remove())
+
   it('sets the theme attribute on the document element', () => {
     applyTheme('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
     applyTheme('light')
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  // The browser-UI colour follows the active theme (ticket #17); the tag
+  // itself ships with the installable-app ticket (#23).
+  it('keeps the theme-color meta in sync, creating it if missing', () => {
+    applyTheme('dark')
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(THEME_COLORS.dark)
+    applyTheme('light')
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(THEME_COLORS.light)
+    document.querySelector('meta[name="theme-color"]')?.remove()
+    applyTheme('dark')
+    expect(document.querySelector('meta[name="theme-color"]')).not.toBeNull()
   })
 })
 

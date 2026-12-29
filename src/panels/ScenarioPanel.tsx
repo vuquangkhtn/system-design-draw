@@ -72,6 +72,7 @@ function NoteEditor({
         <button
           type="button"
           onClick={confirm}
+          disabled={!text.trim()}
           className={`rounded-md px-2.5 py-1 text-11 font-medium ${text.trim() ? 'bg-primary hover:bg-primary-hover' : 'cursor-not-allowed bg-surface-disabled'} text-ink-inverse`}
         >
           {confirmLabel}

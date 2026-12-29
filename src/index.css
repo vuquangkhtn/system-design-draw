@@ -78,9 +78,9 @@
   --color-domain-events: var(--domain-events);
 }
 
-/* Dark theme: today's appearance. The light palette (plus its color-scheme)
-   arrives with the light-theme ticket (#17) — until then [data-theme='light']
-   simply resolves to these same values, so switching is invisible. */
+/* Dark theme: the app's own default. [data-theme='light'] carries the light
+   palette (ticket #17); :root keeps the dark values so a missing attribute
+   and an explicit dark choice look the same. */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
@@ -140,6 +140,69 @@
   --domain-auth: #34d399;
   --domain-data: #a78bfa;
   --domain-events: #fbbf24;
+}
+
+/* Light theme (ticket #17). Every Component accent and edge domain uses a
+   700-level hue so it reads as text (4.5:1 on white surfaces) and as a line
+   or UI boundary (well past 3:1); ink hierarchy mirrors the dark scale. */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: #fafafa;
+  --canvas-dot: #d4d4d8;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --surface-chip: #f4f4f5;
+  --surface-disabled: #d4d4d8;
+  --minimap: #f4f4f5;
+  --minimap-mask: rgb(250 250 250 / 0.75);
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --line-hover: #a1a1aa;
+  --line-focus: #71717a;
+  --ink: #27272a;
+  --ink-strong: #09090b;
+  --ink-hover: #18181b;
+  --ink-muted: #3f3f46;
+  --ink-subtle: #52525b;
+  --ink-faint: #71717a;
+  --ink-disabled: #d4d4d8;
+  --ink-inverse: #ffffff;
+  /* Accents on light must carry 4.5:1 as text on white (brand label,
+     buttons with white ink) — sky-700/800 levels, not the 600s. */
+  --accent: #0369a1;
+  --accent-soft: #0c4a6e;
+  --accent-bright: #075985;
+  --primary: #0369a1;
+  --primary-hover: #075985;
+  --primary-shade: #e0f2fe;
+  --primary-deep: #bae6fd;
+  --danger: #e11d48;
+  --danger-soft: #9f1239;
+  --danger-strong: #be123c;
+  --danger-border: #fda4af;
+  --danger-bg: #fff1f2;
+  --success: #16a34a;
+  --group: #4f46e5;
+  --node-client: #475569;
+  --node-cdn: #0e7490;
+  --node-lb: #0369a1;
+  --node-gateway: #6d28d9;
+  --node-service: #1d4ed8;
+  --node-cache: #be123c;
+  --node-sql: #047857;
+  --node-nosql: #b45309;
+  --node-queue: #7e22ce;
+  --node-storage: #0f766e;
+  --node-search: #c2410c;
+  --node-auth: #15803d;
+  --node-rate-limit: #a21caf;
+  --node-container: #52525b;
+  --node-main-group: #4338ca;
+  --domain-traffic: #0369a1;
+  --domain-auth: #047857;
+  --domain-data: #6d28d9;
+  --domain-events: #b45309;
 }
 
 html,

@@ -35,9 +35,21 @@ export function resolveTheme(prefersDark: boolean, stored?: Theme | null): Theme
   return prefersDark ? 'dark' : 'light'
 }
 
-/** Reflect the resolved theme onto the document (CSS reacts via [data-theme]). */
+/** The browser-UI colour per theme (ticket #17): the meta tag from the
+ *  installable-app ticket (#23) follows the active theme. */
+export const THEME_COLORS: Record<Theme, string> = { dark: '#09090b', light: '#fafafa' }
+
+/** Reflect the resolved theme onto the document: the CSS reacts via
+ *  [data-theme] and the browser UI colour follows the meta tag. */
 export function applyTheme(theme: Theme, doc: Document = document): void {
   doc.documentElement.dataset.theme = theme
+  let meta = doc.querySelector('meta[name="theme-color"]')
+  if (!meta) {
+    meta = doc.createElement('meta')
+    meta.setAttribute('name', 'theme-color')
+    doc.head.appendChild(meta)
+  }
+  meta.setAttribute('content', THEME_COLORS[theme])
 }
 
 /**

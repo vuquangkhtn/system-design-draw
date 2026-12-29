@@ -22,6 +22,10 @@ const SRC_ROOT = dirname(dirname(THIS_FILE))
 
 // The token layer: raw palette values live here and nowhere else.
 const TOKEN_FILES = new Set([join(SRC_ROOT, 'index.css'), THIS_FILE])
+// theme.ts mirrors the --canvas token values for the browser-UI colour meta
+// (ticket #17) — the one sanctioned bridge from the token layer to the
+// document head; applyTheme's tests keep both in sync.
+const ALLOWED_FILES = new Set([join(SRC_ROOT, 'theme', 'theme.ts')])
 
 const PALETTE_HUES =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
@@ -61,7 +65,7 @@ describe('no raw colours outside the token layer', () => {
   it('src/ uses only token-based colours', () => {
     const violations: string[] = []
     for (const file of walk(SRC_ROOT)) {
-      if (TOKEN_FILES.has(file)) continue
+      if (TOKEN_FILES.has(file) || ALLOWED_FILES.has(file)) continue
       const hits = findRawColors(readFileSync(file, 'utf8'))
       if (hits.length > 0) {
         violations.push(`${file.replace(SRC_ROOT + '/', '')}: ${[...new Set(hits)].join(', ')}`)
