@@ -17,10 +17,11 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { componentDescription } from '../lib/diagramAria'
 import { isRegionType, type Component, type NodeType } from '../types'
 
 export type SystemNodeModel = Node<
-  Component & { onAddChild?: (parentId: string) => void },
+  Component & { onAddChild?: (parentId: string) => void; parentLabel?: string },
   'system'
 >
 
@@ -56,12 +57,18 @@ export const NODE_TYPE_LIST = Object.keys(NODE_META) as NodeType[]
 export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
   const meta = NODE_META[data.type]
   const Icon = meta.icon
+  // Screen-reader description (ticket #13): what the Component is and where
+  // it sits, plus the current selection state.
+  const description = [
+    componentDescription(data, data.parentLabel),
+    ...(selected ? ['Selected'] : []),
+  ].join('; ')
 
   // Region nodes (container / main-group): sized by the layout, children render inside.
   if (isRegionType(data.type)) {
     const label = (
       <>
-        <Icon size={12} />
+        <Icon size={12} aria-hidden />
         <span className="truncate">{data.label}</span>
         {data.sublabel && <span className="truncate text-ink-subtle">· {data.sublabel}</span>}
       </>
@@ -74,6 +81,7 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
           style={{ ['--node-accent' as string]: meta.accent }}
         >
           <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
+          <p className="sr-only">{description}</p>
           <div className="sys-region-header">
             {label}
             <button
@@ -99,6 +107,7 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
         style={{ ['--node-accent' as string]: meta.accent }}
       >
         <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
+        <p className="sr-only">{description}</p>
         <div className="sys-region-legend">{label}</div>
         <Handle type="source" position={Position.Bottom} className="sys-handle" isConnectable />
       </div>
@@ -112,9 +121,10 @@ export function SystemNodeView({ data, selected }: NodeProps<SystemNodeModel>) {
       style={{ ['--node-accent' as string]: meta.accent }}
     >
       <Handle type="target" position={Position.Top} className="sys-handle" isConnectable />
+      <p className="sr-only">{description}</p>
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <div className="sys-node-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
-          <Icon size={16} />
+          <Icon size={16} aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">

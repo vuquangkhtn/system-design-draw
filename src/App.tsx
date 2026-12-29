@@ -22,6 +22,7 @@ import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
+import { edgeName } from './lib/diagramAria'
 import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
 import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
 import { useAutosave } from './lib/useAutosave'
@@ -182,6 +183,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     const pending = pendingSelectRef.current
     pendingSelectRef.current = null
     let nextNodes: SystemNodeModel[]
+    // Accessible names (ticket #13): nodes are named by their label, edges by
+    // "label — Source → Target (kind, domain)"; edge labels need the visible
+    // node labels.
+    const labelById = new Map(built.nodes.map((n) => [n.id, n.label]))
     if (structureChanged) {
       const { positions, sizes } = computeLayout(built.nodes, built.edges)
       nextNodes = built.nodes.map((c) => {
@@ -194,11 +199,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         return {
           id: c.id,
           type: 'system' as const,
-          data: { ...c, onAddChild: handleAddChild },
+          data: { ...c, onAddChild: handleAddChild, parentLabel: c.parentId ? labelById.get(c.parentId) : undefined },
           position: manualPositions[c.id] ?? relative,
           parentId: c.parentId,
           extent: c.parentId ? ('parent' as const) : undefined,
           selected: c.id === pending,
+          ariaLabel: c.label,
           ...(size ? { style: { width: size.width, height: size.height } } : {}),
         }
       })
@@ -206,9 +212,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     } else {
       nextNodes = built.nodes.map((c) => {
         const current = nodesRef.current.find((n) => n.id === c.id)
+        const parentLabel = c.parentId ? labelById.get(c.parentId) : undefined
         return current
-          ? { ...current, data: { ...c, onAddChild: handleAddChild }, selected: c.id === pending || current.selected }
-          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild }, position: { x: 0, y: 0 }, selected: c.id === pending }
+          ? { ...current, data: { ...c, onAddChild: handleAddChild, parentLabel }, selected: c.id === pending || current.selected, ariaLabel: c.label }
+          : { id: c.id, type: 'system' as const, data: { ...c, onAddChild: handleAddChild, parentLabel }, position: { x: 0, y: 0 }, selected: c.id === pending, ariaLabel: c.label }
       })
     }
     setNodes(nextNodes)
@@ -223,6 +230,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           data: { ...e, onInsert: handleInsertEdge },
           animated: e.kind === 'sync',
           selected: current?.selected ?? false,
+          ariaLabel:
+            edgeName(e, labelById.get(e.source) ?? e.source, labelById.get(e.target) ?? e.target) +
+            (current?.selected ? ' (selected)' : ''),
+          focusable: true,
           markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: DOMAIN_COLORS[e.domain] },
         }
       }),
@@ -517,6 +528,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
           onPaneClick={onPaneClick}
+          ariaLabelConfig={{
+            'node.a11yDescription.default':
+              'Press Enter to select. Arrow keys move the Component. Press Delete to remove it; Escape cancels.',
+            'edge.a11yDescription.default':
+              'Press Enter to select the connection. Press Delete to remove it; Escape cancels.',
+          }}
           deleteKeyCode={['Backspace', 'Delete']}
           minZoom={0.1}
           fitView
@@ -526,6 +543,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           <MiniMap
             pannable
             zoomable
+            ariaLabel="Diagram overview minimap"
             bgColor="var(--color-minimap)"
             maskColor="var(--color-minimap-mask)"
             nodeColor={(node) => NODE_META[(node.data as Component)?.type]?.accent ?? 'var(--color-line-hover)'}
