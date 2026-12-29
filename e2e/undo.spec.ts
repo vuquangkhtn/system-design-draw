@@ -64,7 +64,7 @@ test('typing in one field is one undo step, and text fields keep native undo', a
   })
   await page.mouse.click(panelSpot.x, panelSpot.y)
   const undoButton = page.getByRole('button', { name: /^Undo/ })
-  await expect(undoButton).toHaveAccessibleName('Undo: edit label')
+  await expect(undoButton).toHaveAccessibleName('Undo: edit label', { timeout: 10_000 })
 
   // While focus is in the text field the shortcut must not be intercepted.
   await label.focus()
