@@ -1,3 +1,4 @@
+import { ensureRightPanelOpen } from './helpers/panel'
 import { expect, test } from '@playwright/test'
 
 /**
@@ -23,6 +24,7 @@ test('an edge "+" can be tapped to insert a Component', async ({ page }, testInf
 
 test('a Note can be edited via its always-visible edit button', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'webkit-ipad', 'iPad-project touch test')
+  await ensureRightPanelOpen(page)
   const edit = page.getByRole('button', { name: 'Edit note' }).first()
   await expect(edit).toBeVisible()
   await edit.tap()

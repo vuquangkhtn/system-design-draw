@@ -1,3 +1,4 @@
+import { ensureLeftPanelOpen, ensureRightPanelOpen } from './helpers/panel'
 import { expect, test } from '@playwright/test'
 
 /**
@@ -12,6 +13,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('a renamed scenario title survives a reload', async ({ page }) => {
+  await ensureRightPanelOpen(page)
   await page.getByRole('button', { name: 'Edit title' }).click()
   const title = page.getByRole('textbox', { name: 'Scenario title' })
   await title.fill('Renamed scenario')
@@ -25,6 +27,7 @@ test('a renamed scenario title survives a reload', async ({ page }) => {
 })
 
 test('a Component added from the palette survives a reload', async ({ page }) => {
+  await ensureLeftPanelOpen(page)
   const before = await page.locator('.react-flow__node').count()
   await page.getByRole('button', { name: 'Add Load Balancer' }).click()
   await expect(page.locator('.react-flow__node')).toHaveCount(before + 1)
@@ -37,6 +40,7 @@ test('a Component added from the palette survives a reload', async ({ page }) =>
 })
 
 test('Reset brings the scenario back and autosave follows', async ({ page }) => {
+  await ensureLeftPanelOpen(page)
   await page.getByRole('button', { name: 'Add Load Balancer' }).click()
   await expect(page.getByTestId('save-status')).toHaveText('All changes saved', { timeout: 5000 })
 
