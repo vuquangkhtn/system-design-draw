@@ -13,15 +13,18 @@ import {
   useEdgesState,
   type Connection,
   type EdgeTypes,
+  type NodeChangeset,
   type NodeTypes,
 } from '@xyflow/react'
 import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
+import { announce } from './lib/announce'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
 import { absoluteNodePosition, findRegionForType, type PlacementNode } from './lib/palettePlacement'
+import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, saveSession } from './lib/scenarioStorage'
 import { PalettePanel } from './panels/PalettePanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
@@ -47,10 +50,18 @@ const floatButtonClass =
   'flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface text-ink-muted shadow-lg transition-colors hover:border-line-focus hover:text-ink'
 
 function Workspace({ definition }: { definition: DiagramDefinition }) {
-  const [state, setState] = useState<StateValues>(() => defaultStateValues(definition.states))
-  const [overlay, setOverlay] = useState<Overlay>(EMPTY_OVERLAY)
+  // Autosave (ticket #24): the stored working session seeds the initial state
+  // so a reload or tab eviction reopens exactly where the user left off.
+  const restored = useMemo(() => {
+    const raw = loadSession(definition.id)
+    return raw ? sanitizeSession(raw, definition) : null
+  }, [definition])
+  const [state, setState] = useState<StateValues>(() => restored?.stateValues ?? defaultStateValues(definition.states))
+  const [overlay, setOverlay] = useState<Overlay>(() => restored?.overlay ?? EMPTY_OVERLAY)
   const [selection, setSelection] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null)
-  const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>({})
+  const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>(
+    () => restored?.manualPositions ?? {},
+  )
   const [leftOpen, setLeftOpen] = useState(true)
   // Right panel collapse (ticket #8): view state only — never persisted and
   // never part of the edit overlay, so it can never enter undo history.
@@ -71,6 +82,25 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const { screenToFlowPosition, fitView } = useReactFlow()
   const builtRef = useRef(built)
   builtRef.current = built
+
+  // Node drags must survive a reload: record each finished move as a manual
+  // position so autosave stores it (and relayouts keep it).
+  const handleNodesChange = useCallback(
+    (changes: NodeChangeset<SystemNodeModel>) => {
+      onNodesChange(changes)
+      const settled = changes
+        .getByType('position')
+        .flatMap((change) => (change.position && !change.dragging ? [{ id: change.id, position: change.position }] : []))
+      if (settled.length > 0) {
+        setManualPositions((current) => {
+          const next = { ...current }
+          for (const change of settled) next[change.id] = change.position
+          return next
+        })
+      }
+    },
+    [onNodesChange],
+  )
 
   // "+" on an edge: insert a manual component mid-flow, rewire as two manual edges.
   const handleInsertEdge = useCallback((edgeId: string) => {
@@ -114,6 +144,28 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     (parentId: string) => addComponent('service', null, parentId),
     [addComponent],
   )
+
+  // Debounced autosave of every user change (ticket #24). Storage failures
+  // are surfaced on the status chip and announced — never silent.
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved')
+  useEffect(() => {
+    setSaveStatus('saving')
+    const timer = setTimeout(() => {
+      const ok = saveSession(definition.id, {
+        version: SCHEMA_VERSION,
+        overlay,
+        stateValues: state,
+        manualPositions,
+      })
+      if (ok) {
+        setSaveStatus('saved')
+      } else {
+        setSaveStatus('error')
+        announce('Saving failed — changes are not being stored (private mode or full storage?)')
+      }
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [definition.id, overlay, state, manualPositions])
 
   // Component added from the palette and awaiting its selection highlight
   // (the RF node it names only exists after the sync below ran once).
@@ -302,7 +354,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     [screenToFlowPosition, addComponent, setNodes],
   )
 
+  // Reset reverts the working session; autosave follows and stores the clean
+  // session. An explicitly saved checkpoint (File actions epic) is untouched.
   const resetAll = useCallback(() => {
+    clearSession(definition.id)
     setOverlay(EMPTY_OVERLAY)
     setManualPositions({})
     setState(defaultStateValues(definition.states))
@@ -403,7 +458,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
+          onNodesChange={handleNodesChange}
           onEdgesChange={onEdgesChange}
           onNodesDelete={onNodesDelete}
           onEdgesDelete={onEdgesDelete}
@@ -434,6 +489,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
                 <PanelLeftOpen size={13} />
               </button>
             )}
+          </Panel>
+          <Panel position="bottom-left">
+            <p
+              data-testid="save-status"
+              className="pointer-events-none ml-1 rounded-md bg-surface/85 px-1.5 py-0.5 text-10 text-ink-subtle"
+            >
+              {saveStatus === 'error' ? 'Saving failed' : saveStatus === 'saving' ? 'Saving…' : 'All changes saved'}
+            </p>
           </Panel>
           <Panel position="top-right">
             {!rightOpen && (

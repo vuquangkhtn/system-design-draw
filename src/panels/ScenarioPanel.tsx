@@ -127,6 +127,7 @@ export function ScenarioPanel({
                 <input
                   value={titleDraft}
                   autoFocus
+                  aria-label="Scenario title"
                   onChange={(e) => setTitleDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') saveTitle()
