@@ -96,7 +96,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
         <button
           type="button"
           onClick={() => setShowForm((s) => !s)}
-          className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+          className="tap-target flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
         >
           <Plus size={11} /> Add variable
         </button>
@@ -110,7 +110,8 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
 
       <div className="space-y-3">
         {states.map((stateVar) => (
-          <div key={stateVar.id} className="group rounded-lg border border-line bg-surface/60 px-2.5 py-2">            <div className="flex items-start justify-between gap-2">
+          <div key={stateVar.id} className="group rounded-lg border border-line bg-surface/60 px-2.5 py-2">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {stateVar.type === 'number' && (
                   <NumberControl stateVar={stateVar} value={Number(values[stateVar.id] ?? stateVar.default)} onChange={(v) => onChange(stateVar.id, v)} />
@@ -121,7 +122,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                       type="checkbox"
                       checked={values[stateVar.id] === true}
                       onChange={(e) => onChange(stateVar.id, e.target.checked)}
-                      className="size-6 accent-primary-hover"
+                      className="tap-target size-6 accent-primary-hover"
                     />
                     <span className="text-11 text-ink-muted">{stateVar.label}</span>
                   </label>

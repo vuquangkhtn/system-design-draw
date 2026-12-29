@@ -17,14 +17,14 @@ import {
   type NodeTypes,
 } from '@xyflow/react'
 import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
-import { announce } from './lib/announce'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
-import { absoluteNodePosition, findRegionForType, type PlacementNode } from './lib/palettePlacement'
-import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, saveSession } from './lib/scenarioStorage'
+import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
+import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
+import { useAutosave } from './lib/useAutosave'
 import { PalettePanel } from './panels/PalettePanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
@@ -146,26 +146,14 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   )
 
   // Debounced autosave of every user change (ticket #24). Storage failures
-  // are surfaced on the status chip and announced — never silent.
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved')
-  useEffect(() => {
-    setSaveStatus('saving')
-    const timer = setTimeout(() => {
-      const ok = saveSession(definition.id, {
-        version: SCHEMA_VERSION,
-        overlay,
-        stateValues: state,
-        manualPositions,
-      })
-      if (ok) {
-        setSaveStatus('saved')
-      } else {
-        setSaveStatus('error')
-        announce('Saving failed — changes are not being stored (private mode or full storage?)')
-      }
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [definition.id, overlay, state, manualPositions])
+  // are surfaced on the status chip and announced — never silent. The session
+  // is memoized: a fresh object every render would re-arm the debounce timer
+  // indefinitely (the canvas re-renders during RF animations).
+  const autosaveSession = useMemo<StoredSession>(
+    () => ({ version: SCHEMA_VERSION, overlay, stateValues: state, manualPositions }),
+    [overlay, state, manualPositions],
+  )
+  const saveStatus = useAutosave(definition.id, autosaveSession)
 
   // Component added from the palette and awaiting its selection highlight
   // (the RF node it names only exists after the sync below ran once).
@@ -327,31 +315,21 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       const screen = point ?? (bounds ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 } : null)
       if (!screen) return
       const flowPos = screenToFlowPosition(screen)
-      const placementNodes: PlacementNode[] = nodesRef.current.map((n) => ({
-        id: n.id,
-        type: (n.data as Component).type,
-        parentId: (n.data as Component).parentId,
-        position: n.position,
-        measured: n.measured,
-      }))
+      const placementNodes = toPlacementNodes(nodesRef.current)
       const parentId = findRegionForType(placementNodes, flowPos, type)
-      const parent = parentId ? nodesRef.current.find((n) => n.id === parentId) : undefined
-      const parentOrigin = parent
-        ? absoluteNodePosition(
-            { id: parent.id, type: (parent.data as Component).type, parentId: (parent.data as Component).parentId, position: parent.position, measured: parent.measured },
-            new Map(placementNodes.map((p) => [p.id, p])),
-          )
-        : { x: 0, y: 0 }
-      const position = parent ? { x: flowPos.x - parentOrigin.x, y: flowPos.y - parentOrigin.y } : flowPos
+      const parentOrigin = parentOriginFor(placementNodes, parentId)
+      const position = parentId
+        ? { x: flowPos.x - parentOrigin.x, y: flowPos.y - parentOrigin.y }
+        : flowPos
 
       const id = addComponent(type, position, parentId)
-      // Select the new Component and show the Properties panel.
+      // Select the new Component and show the Properties panel (the RF node
+      // only exists after the graph sync, which applies pendingSelectRef).
       pendingSelectRef.current = id
       setSelection({ kind: 'node', id })
-      setNodes((current) => current.map((n) => ({ ...n, selected: n.id === id })))
       setRightOpen(true)
     },
-    [screenToFlowPosition, addComponent, setNodes],
+    [screenToFlowPosition, addComponent],
   )
 
   // Reset reverts the working session; autosave follows and stores the clean

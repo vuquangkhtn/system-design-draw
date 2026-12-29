@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import type { StateVar } from '../types'
-import { announce } from '../lib/announce'
+import { announce, clearAnnouncement } from '../lib/announce'
 import { formatNumber } from '../lib/format'
 
 interface Props {
@@ -85,7 +85,7 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
 
     if (!stateVar) return
     setError(null)
-    announce('') // clear a stale validation announcement
+    clearAnnouncement() // drop a stale validation announcement
     onCreate(stateVar)
     onClose()
   }
@@ -165,7 +165,7 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
             </label>
           </div>
           <label className="flex items-center gap-2 text-ink-muted">
-            <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} className="size-6" />
+            <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} className="tap-target size-6" />
             Log scale (for growth metrics like users/rps)
           </label>
         </div>
@@ -187,7 +187,6 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
       {error && (
         <div
           id={errorId}
-          role="status"
           className="mb-2 rounded-md border border-danger-border bg-danger-bg/60 px-2 py-1.5 text-danger-soft"
         >
           {error.message}
@@ -197,7 +196,7 @@ export function StateVarForm({ existingIds, onCreate, onClose }: Props) {
       <button
         type="button"
         onClick={submit}
-        className="w-full rounded-md bg-primary px-2 py-1.5 font-medium text-ink-inverse transition-colors hover:bg-primary-hover"
+        className="tap-target w-full rounded-md bg-primary px-2 py-1.5 font-medium text-ink-inverse transition-colors hover:bg-primary-hover"
       >
         Create variable
       </button>

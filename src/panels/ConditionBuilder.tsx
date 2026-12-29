@@ -68,7 +68,7 @@ export function ConditionBuilder({
       <div className="mb-1.5 flex items-center justify-between">
         <span className={labelClass}>Visibility</span>
         {clauses.length > 0 && (
-          <button type="button" onClick={() => commit([])} className="text-10 text-ink-subtle hover:text-ink-hover">
+          <button type="button" onClick={() => commit([])} className="tap-target rounded-md px-1 text-10 text-ink-subtle hover:text-ink-hover">
             Always show
           </button>
         )}
@@ -158,7 +158,7 @@ export function ConditionBuilder({
         <button
           type="button"
           onClick={() => commit([...clauses, defaultClause()])}
-          className="mt-1.5 text-10 text-accent hover:text-accent-bright"
+          className="tap-target mt-1.5 rounded-md px-1 text-10 text-accent hover:text-accent-bright"
         >
           + AND condition
         </button>

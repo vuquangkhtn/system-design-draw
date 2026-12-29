@@ -62,7 +62,7 @@ function NoteEditor({
       />
       <ConditionBuilder condition={condition} states={states} onChange={setCondition} />
       <div className="flex justify-end gap-1.5">
-        <button type="button" onClick={onCancel} className="rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover">
+        <button type="button" onClick={onCancel} className="tap-target rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover">
           Cancel
         </button>
         <button
@@ -138,7 +138,7 @@ export function ScenarioPanel({
                 <button
                   type="button"
                   onClick={saveTitle}
-                  className="shrink-0 rounded-md bg-primary px-2 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
+                  className="tap-target shrink-0 rounded-md bg-primary px-2 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
                 >
                   Save
                 </button>
@@ -146,7 +146,7 @@ export function ScenarioPanel({
                   type="button"
                   onClick={() => setEditingTitle(false)}
                   aria-label="Cancel editing title"
-                  className="tap-target hit-44 shrink-0 rounded-md px-1 text-ink-subtle hover:text-ink-hover"
+                  className="tap-target hit-44 shrink-0 rounded-md p-1 text-ink-subtle hover:text-ink-hover"
                 >
                   <X size={12} aria-hidden />
                 </button>
@@ -173,7 +173,7 @@ export function ScenarioPanel({
             type="button"
             onClick={onReset}
             title="Reset all edits and state values back to the scenario"
-            className="flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-danger-strong hover:text-danger-soft"
+            className="tap-target flex shrink-0 items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-danger-strong hover:text-danger-soft"
           >
             <RotateCcw size={12} /> Reset
           </button>
@@ -197,14 +197,14 @@ export function ScenarioPanel({
               <button
                 type="button"
                 onClick={() => setEditingDesc(false)}
-                className="rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover"
+                className="tap-target rounded-md px-2 py-1 text-11 text-ink-muted hover:text-ink-hover"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={saveDescription}
-                className="rounded-md bg-primary px-2.5 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
+                className="tap-target rounded-md bg-primary px-2.5 py-1 text-11 font-medium text-ink-inverse hover:bg-primary-hover"
               >
                 Save
               </button>
@@ -248,7 +248,7 @@ export function ScenarioPanel({
           <button
             type="button"
             onClick={() => setAddingNote(true)}
-            className="flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+            className="tap-target flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-0.5 text-10 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
           >
             <Plus size={11} /> Add note
           </button>
@@ -300,7 +300,7 @@ export function ScenarioPanel({
                 >
                   <span className="mr-1">{isLatest ? '💡' : isPassed ? '✓' : '·'}</span>
                   {note.text}
-                  <span className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/note:opacity-100">
+                  <span className="hover-action absolute right-1 top-1 flex items-center gap-0.5">
                     <button
                       type="button"
                       title="Edit note"

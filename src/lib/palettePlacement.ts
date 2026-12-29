@@ -65,3 +65,25 @@ export function findRegionForType(
   }
   return best?.id
 }
+
+/** Adapt React Flow nodes (parent-relative positions, data-wrapped) to the
+ *  placement shape. */
+export function toPlacementNodes(
+  nodes: { id: string; data: { type: NodeType; parentId?: string }; position: { x: number; y: number }; measured?: { width?: number; height?: number } }[],
+): PlacementNode[] {
+  return nodes.map((n) => ({
+    id: n.id,
+    type: n.data.type,
+    parentId: n.data.parentId,
+    position: n.position,
+    measured: n.measured,
+  }))
+}
+
+/** Absolute origin of the region `parentId` names, or the canvas origin. */
+export function parentOriginFor(nodes: PlacementNode[], parentId: string | undefined): { x: number; y: number } {
+  if (!parentId) return { x: 0, y: 0 }
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const parent = byId.get(parentId)
+  return parent ? absoluteNodePosition(parent, byId) : { x: 0, y: 0 }
+}

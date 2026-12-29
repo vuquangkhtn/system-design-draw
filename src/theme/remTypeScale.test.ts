@@ -23,7 +23,7 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
-const PX_FONT_SIZE = /text-\[\d+px\]|fontSize:\s*['"`]?\d+px/g
+const PX_FONT_SIZE = /text-\[\d+px\]|fontSize:\s*['"`]?\d+(?:px)?\b|font-size:\s*\d+px/g
 
 describe('rem type scale', () => {
   it('has no hard-coded pixel font sizes', () => {

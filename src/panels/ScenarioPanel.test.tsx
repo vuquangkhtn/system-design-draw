@@ -87,4 +87,13 @@ describe('ScenarioPanel', () => {
     expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete note' })).toBeInTheDocument()
   })
+
+  it('keeps the hover-only actions reachable by keyboard', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    // First Tab from <body> lands on the panel's first control: the edit
+    // title action, which is invisible until hovered or focused.
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Edit title' })).toHaveFocus()
+  })
 })

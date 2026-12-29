@@ -25,3 +25,9 @@ export function announce(message: string, doc: Document = document): void {
   if (region.textContent === message) region.textContent = ''
   region.textContent = message
 }
+
+/** Clear whatever the live region last announced (e.g. a stale validation
+ *  error after the form succeeds). */
+export function clearAnnouncement(doc: Document = document): void {
+  announce('', doc)
+}

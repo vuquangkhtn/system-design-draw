@@ -35,7 +35,7 @@ export function PropertiesPanel({
             type="button"
             onClick={onDeselect}
             title="Close — back to scenario"
-            className="flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
+            className="tap-target flex items-center gap-1 rounded-md border border-line-strong px-2 py-1 text-11 text-ink-muted transition-colors hover:border-line-focus hover:text-ink"
           >
             <X size={12} /> Close
           </button>
