@@ -48,8 +48,10 @@ test('Reset brings the scenario back and autosave follows', async ({ page }) => 
   await expect(page.getByTestId('save-status')).toHaveText('All changes saved', { timeout: 5000 })
 
   // Adding selected the Component, so the Properties view is showing — go
-  // back to the scenario view where Reset lives.
+  // back to the scenario view where Reset lives. #25's Reset asks for
+  // confirmation; Playwright auto-dismisses dialogs, so accept it instead.
   await page.getByRole('button', { name: /close/i }).click()
+  page.on('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: /reset/i }).click()
   await expect(page.getByRole('heading', { name: 'URL Shortener' })).toBeVisible()
   await expect(page.getByTestId('save-status')).toHaveText('All changes saved', { timeout: 5000 })

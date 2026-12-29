@@ -12,6 +12,19 @@ import { ensureLeftPanelOpen, ensureRightPanelOpen } from './helpers/panel'
 const viewportTransform = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.querySelector('.react-flow__viewport')!).transform)
 
+// The initial fitView animation runs on rAF, which CI runners throttle —
+// wait until the transform stops changing before comparing snapshots.
+const settledTransform = async (page: Page): Promise<string> => {
+  let previous = await viewportTransform(page)
+  for (let i = 0; i < 50; i++) {
+    await page.waitForTimeout(200)
+    const current = await viewportTransform(page)
+    if (current === previous) return current
+    previous = current
+  }
+  return previous
+}
+
 const focusCanvas = async (page: Page) => {
   // A node holds keyboard focus stably (the pane does not), which is exactly
   // the "focus inside the canvas" state the ⇧-shortcuts require.
@@ -73,7 +86,7 @@ test.describe('view shortcuts (⇧1 / ⇧2, canvas-scoped)', () => {
     await page.goto('/')
     await page.waitForTimeout(600)
     await ensureLeftPanelOpen(page)
-    const before = await viewportTransform(page)
+    const before = await settledTransform(page)
     await page.getByRole('button', { name: /Add Cache/i }).focus()
     await page.keyboard.press('Shift+1')
     await page.waitForTimeout(400)
