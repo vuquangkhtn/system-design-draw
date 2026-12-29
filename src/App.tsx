@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   Background,
   BackgroundVariant,
@@ -16,12 +16,14 @@ import {
   type NodeChangeset,
   type NodeTypes,
 } from '@xyflow/react'
-import { PanelLeftClose, PanelLeftOpen, PanelRightOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from 'lucide-react'
+import { announce } from './lib/announce'
 import { applyDefinitionOverlay } from './lib/applyOverlay'
 import { buildGraph, defaultStateValues } from './lib/buildGraph'
 import { computeLayout } from './lib/layout'
 import { NODE_META, SystemNodeView, type SystemNodeModel } from './nodes/SystemNode'
 import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edges'
+import { createEditHistory, redo, recordChange, undo, type EditSnapshot } from './lib/editHistory'
 import { edgeName } from './lib/diagramAria'
 import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
 import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
@@ -98,6 +100,79 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const builtRef = useRef(built)
   builtRef.current = built
 
+  // Undo/redo (ticket #19): every mutation records the working session as it
+  // was BEFORE the change; undo/redo swap whole snapshots. History lives in
+  // memory only — it never enters autosave and never records selection,
+  // panel/drawer state or pan/zoom. historyVersion only drives re-renders
+  // for the toolbar's disabled states and tooltips.
+  const historyRef = useRef(createEditHistory())
+  const [, bumpHistory] = useReducer((version: number) => version + 1, 0)
+
+  const snapshotNow = useCallback(
+    (): EditSnapshot => ({ overlay, stateValues: state, manualPositions }),
+    [overlay, state, manualPositions],
+  )
+  const commitBefore = useCallback(
+    (label: string, coalesceKey?: string) => {
+      recordChange(historyRef.current, snapshotNow(), label, coalesceKey)
+      bumpHistory()
+    },
+    [snapshotNow],
+  )
+
+  const handleStateValueChange = useCallback(
+    (id: string, value: number | boolean | string) => {
+      const label = builtRef.current.states.find((s) => s.id === id)?.label ?? id
+      commitBefore(`set ${label}`, `state:${id}`)
+      setState((current) => ({ ...current, [id]: value }))
+    },
+    [commitBefore],
+  )
+
+  const applySnapshot = useCallback((snapshot: EditSnapshot) => {
+    setOverlay(snapshot.overlay)
+    setState(snapshot.stateValues)
+    setManualPositions(snapshot.manualPositions)
+  }, [])
+
+  const undoLast = useCallback(() => {
+    const entry = undo(historyRef.current, snapshotNow())
+    if (!entry) return
+    applySnapshot(entry.snapshot)
+    bumpHistory()
+    announce(`Undid: ${entry.label}`)
+  }, [snapshotNow, applySnapshot])
+
+  const redoLast = useCallback(() => {
+    const entry = redo(historyRef.current, snapshotNow())
+    if (!entry) return
+    applySnapshot(entry.snapshot)
+    bumpHistory()
+    announce(`Redid: ${entry.label}`)
+  }, [snapshotNow, applySnapshot])
+
+  // Mod+Z undoes, Mod+Shift+Z (and Ctrl+Y) redoes. Text fields keep the
+  // browser's native undo — shortcuts are never intercepted there.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return
+      const key = event.key.toLowerCase()
+      if (key !== 'z' && key !== 'y') return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) {
+        return
+      }
+      event.preventDefault()
+      if (key === 'y' || event.shiftKey) redoLast()
+      else undoLast()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [undoLast, redoLast])
+
   // Node drags must survive a reload: record each finished move as a manual
   // position so autosave stores it (and relayouts keep it).
   const handleNodesChange = useCallback(
@@ -107,6 +182,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         .getByType('position')
         .flatMap((change) => (change.position && !change.dragging ? [{ id: change.id, position: change.position }] : []))
       if (settled.length > 0) {
+        for (const move of settled) {
+          const label = builtRef.current.nodes.find((n) => n.id === move.id)?.label ?? move.id
+          commitBefore(`move ${label}`, `move:${move.id}`)
+        }
         setManualPositions((current) => {
           const next = { ...current }
           for (const change of settled) next[change.id] = change.position
@@ -114,13 +193,15 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         })
       }
     },
-    [onNodesChange],
+    [onNodesChange, commitBefore],
   )
 
   // "+" on an edge: insert a manual component mid-flow, rewire as two manual edges.
-  const handleInsertEdge = useCallback((edgeId: string) => {
+  const handleInsertEdge = useCallback(
+    (edgeId: string) => {
     const original = builtRef.current.edges.find((e) => e.id === edgeId)
     if (!original) return
+    commitBefore('insert a Service into the flow')
     const newId = `c-${uid()}`
     setOverlay((current) => ({
       ...current,
@@ -135,12 +216,15 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         { id: `e-${uid()}`, source: newId, target: original.target, kind: original.kind, domain: original.domain, manual: true },
       ],
     }))
-  }, [])
+    },
+    [commitBefore],
+  )
 
   // position === null: let dagre place the node (e.g. "+" inside a group).
   // Returns the new id so callers can select the Component right away.
   const addComponent = useCallback(
     (type: NodeType, position: { x: number; y: number } | null, parentId?: string) => {
+      commitBefore(`add ${NODE_META[type].label}`)
       const id = `c-${uid()}`
       setOverlay((current) => ({
         ...current,
@@ -152,7 +236,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       if (position) setManualPositions((current) => ({ ...current, [id]: position }))
       return id
     },
-    [],
+    [commitBefore],
   )
 
   const handleAddChild = useCallback(
@@ -169,6 +253,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     [overlay, state, manualPositions],
   )
   const saveStatus = useAutosave(definition.id, autosaveSession)
+
 
   // Component added from the palette and awaiting its selection highlight
   // (the RF node it names only exists after the sync below ran once).
@@ -242,11 +327,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [built, manualPositions, handleInsertEdge, handleAddChild, fitView, setNodes, setEdges])
 
   const savePatch = useCallback((id: string, patch: Partial<Component> & Partial<EdgeDef>) => {
+    const fields = Object.keys(patch).sort().join(' + ')
+    commitBefore(`edit ${fields}`, `edit:${id}:${fields}`)
     setOverlay((current) => ({
       ...current,
       updates: { ...current.updates, [id]: { ...current.updates[id], ...patch } },
     }))
-  }, [])
+  }, [commitBefore])
 
   const addStateVar = useCallback((stateVar: StateVar) => {
     setOverlay((current) => ({ ...current, addedStates: [...current.addedStates, stateVar] }))
@@ -263,6 +350,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
   const onConnect = useCallback((connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return
+    const labelOf = (id: string) => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id
+    commitBefore(`connect ${labelOf(connection.source)} → ${labelOf(connection.target)}`)
     setOverlay((current) => ({
       ...current,
       addedEdges: [
@@ -270,7 +359,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         { id: `e-${uid()}`, source: connection.source!, target: connection.target!, kind: 'sync', domain: 'traffic', manual: true },
       ],
     }))
-  }, [])
+  }, [commitBefore])
 
   // Deleting a container/group cascades to its descendants.
   const onNodesDelete = useCallback((deleted: SystemNodeModel[]) => {
@@ -285,12 +374,22 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         }
       }
     }
+    const labels = builtRef.current.nodes
+      .filter((n) => ids.has(n.id))
+      .map((n) => n.label)
+      .join(', ')
+    commitBefore(labels ? `delete ${labels}` : 'delete')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...ids] }))
-  }, [])
+  }, [commitBefore])
 
   const onEdgesDelete = useCallback((deleted: SystemEdgeModel[]) => {
+    const labelOf = (id: string) => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id
+    const labels = deleted
+      .map((e) => (e.data ? edgeName(e.data, labelOf(e.source), labelOf(e.target)) : 'connection'))
+      .join(', ')
+    commitBefore(labels ? `delete connection ${labels}` : 'delete connection')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...deleted.map((e) => e.id)] }))
-  }, [])
+  }, [commitBefore])
 
   // Right panel toggle (ticket #8): collapsing hands keyboard focus to the
   // floating open button on the canvas; opening hands it back into the panel.
@@ -411,34 +510,41 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   // Reset reverts the working session; autosave follows and stores the clean
   // session. An explicitly saved checkpoint (File actions epic) is untouched.
   const resetAll = useCallback(() => {
+    commitBefore('reset')
     clearSession(definition.id)
     setOverlay(EMPTY_OVERLAY)
     setManualPositions({})
     setState(defaultStateValues(definition.states))
-  }, [definition])
+  }, [definition, commitBefore])
 
   // Scenario CRUD callbacks (right panel) — all go through the overlay.
   const updateDefinition = useCallback((patch: { title?: string; description?: string }) => {
+    const fields = Object.keys(patch).sort().join(' + ')
+    commitBefore(`edit ${fields}`, `scenario:${fields}`)
     setOverlay((current) => ({ ...current, definitionUpdates: { ...current.definitionUpdates, ...patch } }))
-  }, [])
+  }, [commitBefore])
 
   const addNote = useCallback((draft: { text: string; condition?: Condition }) => {
+    commitBefore('add note')
     setOverlay((current) => ({
       ...current,
       addedNotes: [...current.addedNotes, { id: `n-${uid()}`, text: draft.text, condition: draft.condition }],
     }))
-  }, [])
+  }, [commitBefore])
 
   const updateNote = useCallback((id: string, patch: Partial<Component> & { text?: string; condition?: Condition }) => {
+    const fields = Object.keys(patch).sort().join(' + ')
+    commitBefore(`edit note ${fields}`, `note:${id}:${fields}`)
     setOverlay((current) => ({
       ...current,
       noteUpdates: { ...current.noteUpdates, [id]: { ...current.noteUpdates[id], ...patch } },
     }))
-  }, [])
+  }, [commitBefore])
 
   const deleteNote = useCallback((id: string) => {
+    commitBefore('delete note')
     setOverlay((current) => ({ ...current, noteDeletions: [...current.noteDeletions, id] }))
-  }, [])
+  }, [commitBefore])
 
   // How many conditions reference each state var (for safe-delete warnings).
   const refCounts = useMemo(() => {
@@ -573,6 +679,30 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               {saveStatus === 'error' ? 'Saving failed' : saveStatus === 'saving' ? 'Saving…' : 'All changes saved'}
             </p>
           </Panel>
+          <Panel position="top-center">
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={undoLast}
+                disabled={historyRef.current.past.length === 0}
+                title={historyRef.current.past.length > 0 ? `Undo: ${historyRef.current.past.at(-1)?.label}` : 'Nothing to undo'}
+                aria-label={historyRef.current.past.length > 0 ? `Undo: ${historyRef.current.past.at(-1)?.label}` : 'Nothing to undo'}
+                className={`${floatButtonClass} hit-44 disabled:pointer-events-none disabled:opacity-40`}
+              >
+                <Undo2 size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={redoLast}
+                disabled={historyRef.current.future.length === 0}
+                title={historyRef.current.future.length > 0 ? `Redo: ${historyRef.current.future.at(-1)?.label}` : 'Nothing to redo'}
+                aria-label={historyRef.current.future.length > 0 ? `Redo: ${historyRef.current.future.at(-1)?.label}` : 'Nothing to redo'}
+                className={`${floatButtonClass} hit-44 disabled:pointer-events-none disabled:opacity-40`}
+              >
+                <Redo2 size={13} />
+              </button>
+            </div>
+          </Panel>
           <Panel position="top-right">
             {!rightOpen && (
               <button
@@ -623,7 +753,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               states={built.states}
               values={state}
               refCounts={refCounts}
-              onChange={(id, value) => setState((current) => ({ ...current, [id]: value }))}
+              onChange={handleStateValueChange}
               onAddState={addStateVar}
               onDeleteState={deleteStateVar}
               onUpdateDefinition={updateDefinition}
