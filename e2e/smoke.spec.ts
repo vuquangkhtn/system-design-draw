@@ -54,12 +54,30 @@ test('synthetic two-finger pinch zooms the canvas (pointer-event convention)', a
   // desktop browsers that never receive two-finger input.
   test.skip(!testInfo.project.use.hasTouch, 'multi-touch reactions require a touch-enabled project (webkit-ipad)')
   await page.waitForTimeout(600)
-  // Pinch must start on empty pane, not a node — probe for a pane spot.
+  // Zoom out first: on the full-bleed canvas the fitView zoom fills the view
+  // with nodes, and a pinch whose fingers land on a node drags that node
+  // instead of zooming the pane.
+  const zoomOut = page.getByRole('button', { name: 'Zoom Out' })
+  for (let i = 0; i < 3; i++) {
+    await zoomOut.click()
+    await page.waitForTimeout(100)
+  }
+  await page.waitForTimeout(600)
+  // Pinch must start on empty pane, not a node — every point the fingers
+  // travel over must be pane.
   const spot = await page.evaluate(() => {
-    for (const [fx, fy] of [[0.3, 0.25], [0.7, 0.25], [0.3, 0.75], [0.7, 0.75], [0.5, 0.85], [0.15, 0.5], [0.85, 0.5]]) {
-      const x = Math.round(innerWidth * fx)
-      const y = Math.round(innerHeight * fy)
-      if (document.elementFromPoint(x, y)?.classList.contains('react-flow__pane')) return { x, y }
+    const xs = [0.5, 0.35, 0.65, 0.3, 0.7, 0.25, 0.75, 0.2, 0.8]
+    const ys = [0.5, 0.25, 0.75, 0.3, 0.7, 0.85, 0.15]
+    for (const fy of ys) {
+      for (const fx of xs) {
+        const x = Math.round(innerWidth * fx)
+        const y = Math.round(innerHeight * fy)
+        if (x - 150 < 0 || x + 150 > innerWidth) continue
+        const pathXs = [x - 140, x - 60, x, x + 60, x + 140]
+        if (pathXs.every((px) => document.elementFromPoint(px, y)?.classList.contains('react-flow__pane'))) {
+          return { x, y }
+        }
+      }
     }
     return null
   })
@@ -70,13 +88,26 @@ test('synthetic two-finger pinch zooms the canvas (pointer-event convention)', a
       const m = getComputedStyle(el).transform
       return m === 'none' ? 1 : Number(m.slice('matrix('.length, m.indexOf(',')))
     })
-  const before = await scaleOf()
+  // The initial fitView transition runs on rAF, which headless WebKit
+  // throttles — wait until the scale actually stops changing before pinching,
+  // or the running transition swallows the gesture.
+  const waitForStableScale = async (): Promise<number> => {
+    let prev = await scaleOf()
+    for (let i = 0; i < 50; i++) {
+      await page.waitForTimeout(200)
+      const next = await scaleOf()
+      if (Math.abs(next - prev) < 0.001) return next
+      prev = next
+    }
+    return prev
+  }
+  const before = await waitForStableScale()
   // Two fingers spread apart → zoom in (d3-zoom touch path).
   await dispatchMultiTouchDrag(
     page,
     [{ x: spot.x - 60, y: spot.y }, { x: spot.x + 60, y: spot.y }],
     [{ x: spot.x - 140, y: spot.y }, { x: spot.x + 140, y: spot.y }],
   )
-  const after = await scaleOf()
+  const after = await waitForStableScale()
   expect(Math.abs(after - before)).toBeGreaterThan(0.02)
 })
