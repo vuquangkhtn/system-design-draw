@@ -96,4 +96,22 @@ describe('ScenarioPanel', () => {
     await user.tab()
     expect(screen.getByRole('button', { name: 'Edit title' })).toHaveFocus()
   })
+
+  // Ticket #18: note state is never conveyed by the colour/glyph alone —
+  // each note exposes its state as accessible text.
+  it('names each note state for assistive technology', () => {
+    const withStates: DiagramDefinition = {
+      ...definition,
+      notes: [
+        { id: 'n-earlier', text: 'Passed earlier', condition: { var: 'users', op: '>=', value: 0 } },
+        { id: 'n-latest', text: 'Passed most recently', condition: { var: 'users', op: '>=', value: 5 } },
+        { id: 'n-upcoming', text: 'Not yet true', condition: { var: 'users', op: '>=', value: 50 } },
+      ],
+    }
+    renderPanel({ definition: withStates, state: { users: 10, customAlias: false } })
+    expect(screen.getByText('Passed note.')).toBeInTheDocument()
+    // The latest of the passed notes is named as such.
+    expect(screen.getByText('Latest note.')).toBeInTheDocument()
+    expect(screen.getByText('Upcoming note.')).toBeInTheDocument()
+  })
 })

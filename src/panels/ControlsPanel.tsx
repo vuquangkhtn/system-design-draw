@@ -147,7 +147,7 @@ export function ControlsPanel({ states, values, refCounts, onChange, onAdd, onDe
                 aria-label={`Delete ${stateVar.label}`}
                 title={refCounts[stateVar.id] ? `Referenced by ${refCounts[stateVar.id]} condition(s)` : 'Delete variable'}
                 onClick={() => handleDelete(stateVar)}
-                className="hover-action tap-target hit-44 mt-0.5 rounded-md p-1 text-ink-disabled hover:text-danger"
+                className="hover-action tap-target hit-44 mt-0.5 rounded-md p-1 text-ink-faint hover:text-danger"
               >
                 <X size={12} aria-hidden />
               </button>

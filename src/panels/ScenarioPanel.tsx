@@ -272,6 +272,10 @@ export function ScenarioPanel({
             {definition.notes.map((note, i) => {
               const isPassed = passedIndexes.includes(i)
               const isLatest = i === lastPassedIndex
+              // Note state as text (ticket #18): the glyph alone is decorative;
+              // a visually hidden label names the state for screen readers.
+              const stateGlyph = isLatest ? '💡' : isPassed ? '✓' : '·'
+              const stateName = isLatest ? 'Latest note' : isPassed ? 'Passed note' : 'Upcoming note'
               if (editingNoteId === note.id) {
                 return (
                   <NoteEditor
@@ -295,10 +299,13 @@ export function ScenarioPanel({
                       ? 'border-primary-shade bg-primary-deep/50 text-accent-soft'
                       : isPassed
                         ? 'border-line bg-surface/60 text-ink-subtle'
-                        : 'border-line/60 bg-transparent text-ink-disabled'
+                        : 'border-line/60 bg-transparent text-ink-faint'
                   }`}
                 >
-                  <span className="mr-1">{isLatest ? '💡' : isPassed ? '✓' : '·'}</span>
+                  <span aria-hidden="true" className="mr-1">
+                    {stateGlyph}
+                  </span>
+                  <span className="sr-only">{stateName}. </span>
                   {note.text}
                   <span className="hover-action absolute right-1 top-1 flex items-center gap-0.5">
                     <button

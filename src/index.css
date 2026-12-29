@@ -101,8 +101,10 @@
   --ink-strong: #f4f4f5;
   --ink-hover: #d4d4d8;
   --ink-muted: #a1a1aa;
-  --ink-subtle: #71717a;
-  --ink-faint: #52525b;
+  /* #18: subtle and faint carry 10–11px text, so they need 4.5:1 as text on
+     surface/card/canvas — brightened from zinc-500/zinc-600 for that. */
+  --ink-subtle: #90909a;
+  --ink-faint: #85858f;
   --ink-disabled: #3f3f46;
   --ink-inverse: #ffffff;
   --accent: #38bdf8;
@@ -236,7 +238,10 @@ body {
   animation: node-in 0.25s ease-out;
 }
 
+/* Selection is conveyed by more than colour (ticket #18): a thicker border
+   plus the ring, not just the accent colour swap. */
 .sys-node.selected {
+  border-width: 2px;
   border-color: var(--node-accent);
   box-shadow: 0 0 0 1px var(--node-accent);
 }
@@ -318,7 +323,9 @@ body {
   background: color-mix(in srgb, var(--group) 12%, transparent);
 }
 
+/* Same weight cue for Region selection (ticket #18). */
 .sys-region.selected {
+  border-width: 2.5px;
   border-color: var(--node-accent);
   box-shadow: 0 0 0 1px var(--node-accent);
 }
