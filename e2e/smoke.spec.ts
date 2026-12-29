@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { centerOf, dispatchMultiTouchDrag, dispatchStylusDrag, dispatchStylusTap } from './helpers/pointer'
+import { ensureRightPanelOpen } from './helpers/panel'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  // The scenario title lives in the right panel — closed in drawer mode.
+  await ensureRightPanelOpen(page)
 })
 
 test('app renders the scenario title', async ({ page }) => {

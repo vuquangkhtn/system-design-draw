@@ -455,6 +455,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const onSelectionChange = useCallback(({ nodes: sn, edges: se }: { nodes: SystemNodeModel[]; edges: SystemEdgeModel[] }) => {
     const next: { kind: 'node' | 'edge'; id: string } | null =
       se.length > 0 ? { kind: 'edge', id: se[0].id } : sn.length > 0 ? { kind: 'node', id: sn[0].id } : null
+    // A palette add is mid-flight: its selection lands with the graph sync.
+    // Ignore RF's interim empty selection so the Properties drawer doesn't
+    // close before the new Component is even mounted (engine ordering varies).
+    if (!next && pendingSelectRef.current) return
     setSelection(next)
     // Selecting a diagram element while the panel is collapsed brings it back
     // showing the Properties view (ticket #8). If focus sits on the floating
