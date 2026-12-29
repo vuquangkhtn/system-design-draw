@@ -25,6 +25,7 @@ import { DOMAIN_COLORS, SystemEdgeView, type SystemEdgeModel } from './nodes/edg
 import { findRegionForType, parentOriginFor, toPlacementNodes } from './lib/palettePlacement'
 import { SCHEMA_VERSION, clearSession, loadSession, sanitizeSession, type StoredSession } from './lib/scenarioStorage'
 import { useAutosave } from './lib/useAutosave'
+import { useMediaQuery } from './lib/useMediaQuery'
 import { PalettePanel } from './panels/PalettePanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ScenarioPanel } from './panels/ScenarioPanel'
@@ -62,12 +63,25 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const [manualPositions, setManualPositions] = useState<Record<string, { x: number; y: number }>>(
     () => restored?.manualPositions ?? {},
   )
-  const [leftOpen, setLeftOpen] = useState(true)
-  // Right panel collapse (ticket #8): view state only — never persisted and
-  // never part of the edit overlay, so it can never enter undo history.
-  const [rightOpen, setRightOpen] = useState(true)
+  // Panel layout (ticket #9): below ~1280 CSS px the panels are overlay
+  // drawers over a full-bleed canvas (at most one open); at 1280+ the
+  // three-column layout is kept. View state only — never persisted, never
+  // part of the edit overlay or undo history.
+  const isDrawer = !useMediaQuery('(min-width: 1280px)')
+  const [leftOpen, setLeftOpen] = useState(() => !isDrawer)
+  const [rightOpen, setRightOpen] = useState(() => !isDrawer)
   const rightCollapseRef = useRef<HTMLButtonElement>(null)
   const rightOpenRef = useRef<HTMLButtonElement>(null)
+  const leftCollapseRef = useRef<HTMLButtonElement>(null)
+  const leftOpenRef = useRef<HTMLButtonElement>(null)
+
+  // Crossing the breakpoint resets panel state: drawers start closed (canvas
+  // full-bleed, at most one open), the three-column layout starts with both
+  // panels open. Within a mode the user keeps control.
+  useEffect(() => {
+    setLeftOpen(!isDrawer)
+    setRightOpen(!isDrawer)
+  }, [isDrawer])
 
   const effectiveDefinition = useMemo(() => applyDefinitionOverlay(definition, overlay), [definition, overlay])
   const built = useMemo(() => buildGraph(effectiveDefinition, overlay, state), [effectiveDefinition, overlay, state])
@@ -269,6 +283,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
   // Right panel toggle (ticket #8): collapsing hands keyboard focus to the
   // floating open button on the canvas; opening hands it back into the panel.
+  // Drawer mode (ticket #9) enforces one drawer at a time and hands focus
+  // through the same controls.
   const collapseRightPanel = useCallback(() => {
     setRightOpen(false)
     requestAnimationFrame(() => requestAnimationFrame(() => rightOpenRef.current?.focus()))
@@ -276,8 +292,55 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
   const openRightPanel = useCallback(() => {
     setRightOpen(true)
+    if (isDrawer) setLeftOpen(false)
     requestAnimationFrame(() => requestAnimationFrame(() => rightCollapseRef.current?.focus()))
-  }, [])
+  }, [isDrawer])
+
+  const collapseLeftPanel = useCallback(() => {
+    setLeftOpen(false)
+    if (isDrawer) {
+      requestAnimationFrame(() => requestAnimationFrame(() => leftOpenRef.current?.focus()))
+    }
+  }, [isDrawer])
+
+  const openLeftPanel = useCallback(() => {
+    setLeftOpen(true)
+    if (isDrawer) setRightOpen(false)
+    requestAnimationFrame(() => requestAnimationFrame(() => leftCollapseRef.current?.focus()))
+  }, [isDrawer])
+
+  // Escape closes the open drawer and returns focus to its toggle (ticket
+  // #9). Text fields keep their own Escape semantics (cancel editing).
+  useEffect(() => {
+    if (!isDrawer) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || (!leftOpen && !rightOpen)) return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) {
+        return
+      }
+      const closingLeft = leftOpen
+      setLeftOpen(false)
+      setRightOpen(false)
+      requestAnimationFrame(() => {
+        const toggle = closingLeft ? leftOpenRef.current : rightOpenRef.current
+        toggle?.focus()
+      })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isDrawer, leftOpen, rightOpen])
+
+  // Tapping or clicking the canvas outside a drawer closes it.
+  const onPaneClick = useCallback(() => {
+    if (isDrawer) {
+      setLeftOpen(false)
+      setRightOpen(false)
+    }
+  }, [isDrawer])
 
   const onSelectionChange = useCallback(({ nodes: sn, edges: se }: { nodes: SystemNodeModel[]; edges: SystemEdgeModel[] }) => {
     const next: { kind: 'node' | 'edge'; id: string } | null =
@@ -291,11 +354,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
     if (next) {
       const focusWasOnFloatingButton = document.activeElement === rightOpenRef.current
       setRightOpen(true)
+      if (isDrawer) setLeftOpen(false)
       if (focusWasOnFloatingButton) {
         requestAnimationFrame(() => requestAnimationFrame(() => rightCollapseRef.current?.focus()))
       }
     }
-  }, [])
+  }, [isDrawer])
 
   // Close button on the properties panel: clear RF selection so the scenario
   // panel slides back in.
@@ -328,8 +392,9 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       pendingSelectRef.current = id
       setSelection({ kind: 'node', id })
       setRightOpen(true)
+      if (isDrawer) setLeftOpen(false)
     },
-    [screenToFlowPosition, addComponent],
+    [screenToFlowPosition, addComponent, isDrawer],
   )
 
   // Reset reverts the working session; autosave follows and stores the clean
@@ -408,15 +473,24 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [editable, built.nodes])
 
   return (
-    <div className="flex h-full">
-      {/* Left panel: controls / palette / properties */}
-      <aside aria-label="Components palette" className={`h-full shrink-0 overflow-hidden transition-all duration-300 ${leftOpen ? 'w-80' : 'w-0'}`}>
-        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto border-r border-line bg-surface/40 p-4">
+    <div className="relative flex h-full">
+      {/* Left panel: controls / palette / properties. Drawer mode (below
+          1280px, ticket #9): an overlay sliding over the full-bleed canvas. */}
+      <aside
+        aria-label="Components palette"
+        className={
+          isDrawer
+            ? `absolute inset-y-0 left-0 z-20 w-80 border-r border-line bg-surface/40 shadow-lg ${leftOpen ? '' : 'hidden'}`
+            : `h-full shrink-0 overflow-hidden bg-surface/40 transition-all duration-300 ${leftOpen ? 'w-80 border-r border-line' : 'w-0'}`
+        }
+      >
+        <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto p-4">
           <header className="flex items-center justify-between">
             <div className="text-10 font-semibold uppercase tracking-widest text-accent">System Design Flow</div>
             <button
               type="button"
-              onClick={() => setLeftOpen(false)}
+              ref={leftCollapseRef}
+              onClick={collapseLeftPanel}
               title="Collapse panel"
               aria-label="Collapse panel"
               className="tap-target hit-44 rounded-md p-1 text-ink-subtle hover:text-ink-hover"
@@ -442,6 +516,7 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           onEdgesDelete={onEdgesDelete}
           onConnect={onConnect}
           onSelectionChange={onSelectionChange}
+          onPaneClick={onPaneClick}
           deleteKeyCode={['Backspace', 'Delete']}
           minZoom={0.1}
           fitView
@@ -459,7 +534,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
             {!leftOpen && (
               <button
                 type="button"
-                onClick={() => setLeftOpen(true)}
+                ref={leftOpenRef}
+                onClick={openLeftPanel}
                 title="Expand panel"
                 aria-label="Expand panel"
                 className={`${floatButtonClass} hit-44`}
@@ -500,9 +576,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           when hiding, immediately when showing) — do not narrow to transition-[width]. */}
       <aside
         aria-label="Scenario and properties"
-        className={`h-full shrink-0 overflow-hidden bg-surface/40 transition-all duration-300 ${
-          rightOpen ? 'w-80 border-l border-line' : 'invisible w-0'
-        }`}
+        className={
+          isDrawer
+            ? `absolute inset-y-0 right-0 z-20 w-80 border-l border-line bg-surface/40 shadow-lg ${rightOpen ? '' : 'hidden'}`
+            : `h-full shrink-0 overflow-hidden bg-surface/40 transition-all duration-300 ${
+                rightOpen ? 'w-80 border-l border-line' : 'invisible w-0'
+              }`
+        }
       >
         <div className="flex h-full w-80 flex-col gap-4 overflow-y-auto p-4">
           {selection !== null ? (

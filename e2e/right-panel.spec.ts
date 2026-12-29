@@ -10,7 +10,12 @@ import { expect, test, type Page } from '@playwright/test'
  */
 
 test.beforeEach(async ({ page }) => {
+  // The collapsible three-column behaviour (ticket #8) lives at desktop
+  // widths; below 1280px the panels are drawers (ticket #9) with their own
+  // spec (responsive.spec.ts).
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
+  await page.waitForTimeout(600)
 })
 
 const rightPanel = (page: Page) => page.locator('aside').last()

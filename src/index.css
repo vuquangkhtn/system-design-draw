@@ -146,6 +146,13 @@ body,
   height: 100%;
 }
 
+/* The app is a fullscreen shell: no page-level scrolling (inner areas scroll),
+   and device safe areas are honoured on all four edges (ticket #9). */
+html,
+body {
+  overflow: hidden;
+}
+
 /* ---------- Focus visibility (ticket #12) ----------
    Every interactive control shows a clearly visible ring on keyboard focus
    (3:1+ contrast against adjacent colours); mouse clicks stay ring-free. */
@@ -207,6 +214,9 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  padding: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 /* ---------- React Flow dark canvas ---------- */
