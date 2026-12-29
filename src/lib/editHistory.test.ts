@@ -17,11 +17,6 @@ const snapshot = (marker = 'a'): EditSnapshot => ({
   manualPositions: {},
 })
 
-const make = () => {
-  const history = createEditHistory()
-  return history
-}
-
 /** Record a change with a fresh snapshot each time (like the workspace). */
 const change = (history: EditHistory, label: string, opts: { key?: string; at?: number } = {}) => {
   recordChange(history, snapshot(label), label, opts.key, opts.at ?? 0)
@@ -29,7 +24,7 @@ const change = (history: EditHistory, label: string, opts: { key?: string; at?: 
 
 describe('recordChange / undo / redo', () => {
   it('undoes and redoes in order, moving the current state across', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'add Load Balancer')
     change(history, 'edit Label')
 
@@ -53,7 +48,7 @@ describe('recordChange / undo / redo', () => {
   })
 
   it('clears the redo stack when a new change is recorded', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'one')
     change(history, 'two')
     undo(history, snapshot('c'))
@@ -65,7 +60,7 @@ describe('recordChange / undo / redo', () => {
 
 describe('coalescing', () => {
   it('merges changes with the same key inside the coalescing window', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'edit Label', { key: 'edit:c1:label', at: 0 })
     change(history, 'edit Label', { key: 'edit:c1:label', at: 200 })
     change(history, 'edit Label', { key: 'edit:c1:label', at: 700 })
@@ -75,7 +70,7 @@ describe('coalescing', () => {
   })
 
   it('starts a new step after the coalescing window', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'edit Label', { key: 'edit:c1:label', at: 0 })
     change(history, 'edit Label', { key: 'edit:c1:label', at: COALESCE_WINDOW_MS + 1 })
     expect(undo(history, snapshot('c'))?.label).toBe('edit Label')
@@ -83,7 +78,7 @@ describe('coalescing', () => {
   })
 
   it('keys differ per field and per element', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'edit Label', { key: 'edit:c1:label', at: 0 })
     change(history, 'edit Sublabel', { key: 'edit:c1:sublabel', at: 100 })
     change(history, 'edit Label', { key: 'edit:c2:label', at: 200 })
@@ -93,7 +88,7 @@ describe('coalescing', () => {
   })
 
   it('unkeyed changes never coalesce', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'add Service')
     change(history, 'add Service')
     expect(undo(history, snapshot('c'))?.label).toBe('add Service')
@@ -101,7 +96,7 @@ describe('coalescing', () => {
   })
 
   it('undo and redo end an in-flight coalescing group', () => {
-    const history = make()
+    const history = createEditHistory()
     change(history, 'edit Label', { key: 'edit:c1:label', at: 0 })
     undo(history, snapshot('c'))
     change(history, 'edit Label', { key: 'edit:c1:label', at: 1 })
@@ -113,7 +108,7 @@ describe('coalescing', () => {
 
 describe('depth', () => {
   it('keeps at most HISTORY_DEPTH steps', () => {
-    const history = make()
+    const history = createEditHistory()
     for (let i = 0; i < HISTORY_DEPTH + 10; i++) {
       change(history, `change ${i}`)
     }

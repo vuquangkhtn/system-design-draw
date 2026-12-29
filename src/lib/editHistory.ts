@@ -4,13 +4,11 @@
 // State values, manual positions) — selection, panel/drawer state and
 // pan/zoom never enter a snapshot, and history stays in memory only.
 
-import type { Overlay, StateValues } from '../types'
+import type { StoredSession } from './scenarioStorage'
 
-export interface EditSnapshot {
-  overlay: Overlay
-  stateValues: StateValues
-  manualPositions: Record<string, { x: number; y: number }>
-}
+/** The working session a history step swaps in whole — the same shape
+ *  autosave persists, minus the schema version. */
+export type EditSnapshot = Omit<StoredSession, 'version'>
 
 export interface HistoryEntry {
   label: string

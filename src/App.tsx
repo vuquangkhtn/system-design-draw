@@ -100,6 +100,18 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   const builtRef = useRef(built)
   builtRef.current = built
 
+  // Visible label of an element by id (undo labels, edge names).
+  const labelOf = useCallback(
+    (id: string): string => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id,
+    [],
+  )
+  // Field summary shared by the undo label and the coalescing key of a
+  // field-edit change, so the two can never drift apart.
+  const fieldChange = (prefix: string, keyPrefix: string, patch: object): { label: string; key: string } => {
+    const fields = Object.keys(patch).sort().join(' + ')
+    return { label: `${prefix} ${fields}`, key: `${keyPrefix}:${fields}` }
+  }
+
   // Undo/redo (ticket #19): every mutation records the working session as it
   // was BEFORE the change; undo/redo swap whole snapshots. History lives in
   // memory only — it never enters autosave and never records selection,
@@ -327,13 +339,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [built, manualPositions, handleInsertEdge, handleAddChild, fitView, setNodes, setEdges])
 
   const savePatch = useCallback((id: string, patch: Partial<Component> & Partial<EdgeDef>) => {
-    const fields = Object.keys(patch).sort().join(' + ')
-    commitBefore(`edit ${fields}`, `edit:${id}:${fields}`)
+    const { label, key } = fieldChange('edit', `edit:${id}`, patch)
+    commitBefore(label, key)
     setOverlay((current) => ({
       ...current,
       updates: { ...current.updates, [id]: { ...current.updates[id], ...patch } },
     }))
-  }, [commitBefore])
+  }, [commitBefore, fieldChange])
 
   const addStateVar = useCallback((stateVar: StateVar) => {
     setOverlay((current) => ({ ...current, addedStates: [...current.addedStates, stateVar] }))
@@ -350,7 +362,6 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
   const onConnect = useCallback((connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return
-    const labelOf = (id: string) => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id
     commitBefore(`connect ${labelOf(connection.source)} → ${labelOf(connection.target)}`)
     setOverlay((current) => ({
       ...current,
@@ -359,7 +370,54 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         { id: `e-${uid()}`, source: connection.source!, target: connection.target!, kind: 'sync', domain: 'traffic', manual: true },
       ],
     }))
-  }, [commitBefore])
+  }, [commitBefore, labelOf])
+
+  // Connect without dragging (ticket #14): the keyboard twin of the
+  // handle-to-handle drag, driven from the Properties panel.
+  const connectFromSelection = useCallback(
+    (targetId: string) => {
+      if (!selection || selection.kind !== 'node' || selection.id === targetId) return
+      const labelOf = (id: string) => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id
+      commitBefore(`connect ${labelOf(selection.id)} → ${labelOf(targetId)}`)
+      setOverlay((current) => ({
+        ...current,
+        addedEdges: [
+          ...current.addedEdges,
+          { id: `e-${uid()}`, source: selection.id, target: targetId, kind: 'sync', domain: 'traffic', manual: true },
+        ],
+      }))
+      announce(`Connected ${labelOf(selection.id)} to ${labelOf(targetId)}`)
+    },
+    [selection, commitBefore],
+  )
+
+  // Arrow keys nudge the selected Component (ticket #14) — the non-drag way
+  // to move. Shift takes the larger step; the move is one undoable step and
+  // lands in manualPositions so it survives relayouts, exactly like a drag.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.key.startsWith('Arrow') || !selection || selection.kind !== 'node') return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return
+      }
+      // Only when the keyboard focus is inside the canvas.
+      if (!target || !target.closest('.react-flow')) return
+      const node = nodesRef.current.find((n) => n.id === selection.id)
+      if (!node) return
+      event.preventDefault()
+      const step = event.shiftKey ? 50 : 10
+      const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0
+      const dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0
+      const label = builtRef.current.nodes.find((n) => n.id === selection.id)?.label ?? selection.id
+      commitBefore(`move ${label}`, `move:${selection.id}`)
+      const position = { x: node.position.x + dx, y: node.position.y + dy }
+      setNodes((current) => current.map((n) => (n.id === selection.id ? { ...n, position } : n)))
+      setManualPositions((current) => ({ ...current, [selection.id]: position }))
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selection, commitBefore, setNodes])
 
   // Deleting a container/group cascades to its descendants.
   const onNodesDelete = useCallback((deleted: SystemNodeModel[]) => {
@@ -383,13 +441,12 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [commitBefore])
 
   const onEdgesDelete = useCallback((deleted: SystemEdgeModel[]) => {
-    const labelOf = (id: string) => builtRef.current.nodes.find((n) => n.id === id)?.label ?? id
     const labels = deleted
       .map((e) => (e.data ? edgeName(e.data, labelOf(e.source), labelOf(e.target)) : 'connection'))
       .join(', ')
     commitBefore(labels ? `delete connection ${labels}` : 'delete connection')
     setOverlay((current) => ({ ...current, deletions: [...current.deletions, ...deleted.map((e) => e.id)] }))
-  }, [commitBefore])
+  }, [commitBefore, labelOf])
 
   // Right panel toggle (ticket #8): collapsing hands keyboard focus to the
   // floating open button on the canvas; opening hands it back into the panel.
@@ -523,10 +580,10 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
 
   // Scenario CRUD callbacks (right panel) — all go through the overlay.
   const updateDefinition = useCallback((patch: { title?: string; description?: string }) => {
-    const fields = Object.keys(patch).sort().join(' + ')
-    commitBefore(`edit ${fields}`, `scenario:${fields}`)
+    const { label, key } = fieldChange('edit', 'scenario', patch)
+    commitBefore(label, key)
     setOverlay((current) => ({ ...current, definitionUpdates: { ...current.definitionUpdates, ...patch } }))
-  }, [commitBefore])
+  }, [commitBefore, fieldChange])
 
   const addNote = useCallback((draft: { text: string; condition?: Condition }) => {
     commitBefore('add note')
@@ -537,13 +594,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
   }, [commitBefore])
 
   const updateNote = useCallback((id: string, patch: Partial<Component> & { text?: string; condition?: Condition }) => {
-    const fields = Object.keys(patch).sort().join(' + ')
-    commitBefore(`edit note ${fields}`, `note:${id}:${fields}`)
+    const { label, key } = fieldChange('edit note', `note:${id}`, patch)
+    commitBefore(label, key)
     setOverlay((current) => ({
       ...current,
       noteUpdates: { ...current.noteUpdates, [id]: { ...current.noteUpdates[id], ...patch } },
     }))
-  }, [commitBefore])
+  }, [commitBefore, fieldChange])
 
   const deleteNote = useCallback((id: string) => {
     commitBefore('delete note')
@@ -592,6 +649,13 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
       .filter((n) => wanted.includes(n.type) && n.id !== editable.id)
       .map((n) => ({ id: n.id, label: n.label }))
   }, [editable, built.nodes])
+
+  // Connect-to candidates (ticket #14): every other Component — the keyboard
+  // path can reach any node a handle drag could.
+  const connectCandidates = useMemo((): { id: string; label: string }[] => {
+    if (!selection || selection.kind !== 'node') return []
+    return built.nodes.filter((n) => n.id !== selection.id).map((n) => ({ id: n.id, label: n.label }))
+  }, [selection, built.nodes])
 
   return (
     <div className="relative flex h-full">
@@ -685,26 +749,18 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
           </Panel>
           <Panel position="top-center">
             <div className="flex gap-1">
-              <button
-                type="button"
+              <UndoRedoButton
+                kind="Undo"
+                name={historyRef.current.past.at(-1)?.label}
                 onClick={undoLast}
                 disabled={historyRef.current.past.length === 0}
-                title={historyRef.current.past.length > 0 ? `Undo: ${historyRef.current.past.at(-1)?.label}` : 'Nothing to undo'}
-                aria-label={historyRef.current.past.length > 0 ? `Undo: ${historyRef.current.past.at(-1)?.label}` : 'Nothing to undo'}
-                className={`${floatButtonClass} hit-44 disabled:pointer-events-none disabled:opacity-40`}
-              >
-                <Undo2 size={13} />
-              </button>
-              <button
-                type="button"
+              />
+              <UndoRedoButton
+                kind="Redo"
+                name={historyRef.current.future.at(-1)?.label}
                 onClick={redoLast}
                 disabled={historyRef.current.future.length === 0}
-                title={historyRef.current.future.length > 0 ? `Redo: ${historyRef.current.future.at(-1)?.label}` : 'Nothing to redo'}
-                aria-label={historyRef.current.future.length > 0 ? `Redo: ${historyRef.current.future.at(-1)?.label}` : 'Nothing to redo'}
-                className={`${floatButtonClass} hit-44 disabled:pointer-events-none disabled:opacity-40`}
-              >
-                <Redo2 size={13} />
-              </button>
+              />
             </div>
           </Panel>
           <Panel position="top-right">
@@ -746,6 +802,8 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
               editable={editable}
               states={built.states}
               parentCandidates={parentCandidates}
+              connectCandidates={connectCandidates}
+              onConnectTo={connectFromSelection}
               onSave={savePatch}
               onDeselect={clearSelection}
               collapse={{ onCollapse: collapseRightPanel, buttonRef: rightCollapseRef }}
@@ -771,6 +829,37 @@ function Workspace({ definition }: { definition: DiagramDefinition }) {
         </div>
       </aside>
     </div>
+  )
+}
+
+/** Toolbar undo/redo control: name (and tooltip) announce the action when
+ *  the stack is non-empty, and disabled buttons stop intercepting pointer
+ *  events so their hit-area halo never blocks the canvas underneath. */
+function UndoRedoButton({
+  kind,
+  name,
+  onClick,
+  disabled,
+}: {
+  kind: 'Undo' | 'Redo'
+  /** The change the button would reverse, or null when the stack is empty. */
+  name?: string
+  onClick: () => void
+  disabled: boolean
+}) {
+  const accessibleName = name ? `${kind}: ${name}` : `Nothing to ${kind.toLowerCase()}`
+  const Icon = kind === 'Undo' ? Undo2 : Redo2
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={accessibleName}
+      aria-label={accessibleName}
+      className={`${floatButtonClass} hit-44 disabled:pointer-events-none disabled:opacity-40`}
+    >
+      <Icon size={13} />
+    </button>
   )
 }
 
